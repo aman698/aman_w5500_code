@@ -88,60 +88,46 @@
  417                     ; 66 }
  420  0066 85            	popw	x
  421  0067 81            	ret
- 467                     ; 68 void GPIO_Write(GPIO_TypeDef* GPIOx, uint8_t PortVal)
- 467                     ; 69 {
- 468                     	switch	.text
- 469  0068               _GPIO_Write:
- 471  0068 89            	pushw	x
- 472       00000000      OFST:	set	0
- 475                     ; 70   GPIOx->ODR = PortVal;
- 477  0069 7b05          	ld	a,(OFST+5,sp)
- 478  006b 1e01          	ldw	x,(OFST+1,sp)
- 479  006d f7            	ld	(x),a
- 480                     ; 71 }
- 483  006e 85            	popw	x
- 484  006f 81            	ret
- 531                     ; 72 void GPIO_WriteHigh(GPIO_TypeDef* GPIOx, GPIO_Pin_TypeDef PortPins)
- 531                     ; 73 {
- 532                     	switch	.text
- 533  0070               _GPIO_WriteHigh:
- 535  0070 89            	pushw	x
- 536       00000000      OFST:	set	0
- 539                     ; 74   GPIOx->ODR |= (uint8_t)PortPins;
- 541  0071 f6            	ld	a,(x)
- 542  0072 1a05          	or	a,(OFST+5,sp)
- 543  0074 f7            	ld	(x),a
- 544                     ; 75 }
- 547  0075 85            	popw	x
- 548  0076 81            	ret
- 595                     ; 77 void GPIO_WriteLow(GPIO_TypeDef* GPIOx, GPIO_Pin_TypeDef PortPins)
- 595                     ; 78 {
- 596                     	switch	.text
- 597  0077               _GPIO_WriteLow:
- 599  0077 89            	pushw	x
- 600       00000000      OFST:	set	0
- 603                     ; 79   GPIOx->ODR &= (uint8_t)(~PortPins);
- 605  0078 7b05          	ld	a,(OFST+5,sp)
- 606  007a 43            	cpl	a
- 607  007b f4            	and	a,(x)
- 608  007c f7            	ld	(x),a
- 609                     ; 80 }
- 612  007d 85            	popw	x
- 613  007e 81            	ret
- 681                     ; 82 BitStatus GPIO_ReadInputPin(GPIO_TypeDef* GPIOx, GPIO_Pin_TypeDef GPIO_Pin)
- 681                     ; 83 {
- 682                     	switch	.text
- 683  007f               _GPIO_ReadInputPin:
- 685  007f 89            	pushw	x
- 686       00000000      OFST:	set	0
- 689                     ; 84   return ((BitStatus)(GPIOx->IDR & (uint8_t)GPIO_Pin));
- 691  0080 e601          	ld	a,(1,x)
- 692  0082 1405          	and	a,(OFST+5,sp)
- 695  0084 85            	popw	x
- 696  0085 81            	ret
- 709                     	xdef	_GPIO_ReadInputPin
- 710                     	xdef	_GPIO_WriteLow
- 711                     	xdef	_GPIO_WriteHigh
- 712                     	xdef	_GPIO_Write
- 713                     	xdef	_GPIO_Init
- 732                     	end
+ 468                     ; 68 void GPIO_WriteHigh(GPIO_TypeDef* GPIOx, GPIO_Pin_TypeDef PortPins)
+ 468                     ; 69 {
+ 469                     	switch	.text
+ 470  0068               _GPIO_WriteHigh:
+ 472  0068 89            	pushw	x
+ 473       00000000      OFST:	set	0
+ 476                     ; 70   GPIOx->ODR |= (uint8_t)PortPins;
+ 478  0069 f6            	ld	a,(x)
+ 479  006a 1a05          	or	a,(OFST+5,sp)
+ 480  006c f7            	ld	(x),a
+ 481                     ; 71 }
+ 484  006d 85            	popw	x
+ 485  006e 81            	ret
+ 532                     ; 73 void GPIO_WriteLow(GPIO_TypeDef* GPIOx, GPIO_Pin_TypeDef PortPins)
+ 532                     ; 74 {
+ 533                     	switch	.text
+ 534  006f               _GPIO_WriteLow:
+ 536  006f 89            	pushw	x
+ 537       00000000      OFST:	set	0
+ 540                     ; 75   GPIOx->ODR &= (uint8_t)(~PortPins);
+ 542  0070 7b05          	ld	a,(OFST+5,sp)
+ 543  0072 43            	cpl	a
+ 544  0073 f4            	and	a,(x)
+ 545  0074 f7            	ld	(x),a
+ 546                     ; 76 }
+ 549  0075 85            	popw	x
+ 550  0076 81            	ret
+ 618                     ; 78 BitStatus GPIO_ReadInputPin(GPIO_TypeDef* GPIOx, GPIO_Pin_TypeDef GPIO_Pin)
+ 618                     ; 79 {
+ 619                     	switch	.text
+ 620  0077               _GPIO_ReadInputPin:
+ 622  0077 89            	pushw	x
+ 623       00000000      OFST:	set	0
+ 626                     ; 80   return ((BitStatus)(GPIOx->IDR & (uint8_t)GPIO_Pin));
+ 628  0078 e601          	ld	a,(1,x)
+ 629  007a 1405          	and	a,(OFST+5,sp)
+ 632  007c 85            	popw	x
+ 633  007d 81            	ret
+ 646                     	xdef	_GPIO_ReadInputPin
+ 647                     	xdef	_GPIO_WriteLow
+ 648                     	xdef	_GPIO_WriteHigh
+ 649                     	xdef	_GPIO_Init
+ 668                     	end

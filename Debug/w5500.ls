@@ -291,620 +291,538 @@
  704                     ; 185 }
  707  0191 5b05          	addw	sp,#5
  708  0193 81            	ret
- 761                     ; 188 uint16_t getSn_TX_FSR(uint8_t sn)
- 761                     ; 189 {
- 762                     	switch	.text
- 763  0194               _getSn_TX_FSR:
- 765  0194 88            	push	a
- 766  0195 5205          	subw	sp,#5
- 767       00000005      OFST:	set	5
- 770                     ; 190    uint16_t val=0,val1=0;
- 772  0197 5f            	clrw	x
- 773  0198 1f02          	ldw	(OFST-3,sp),x
- 777  019a               L352:
- 778                     ; 194       val1 = WIZCHIP_READ(Sn_TX_FSR(sn));
- 780  019a 7b06          	ld	a,(OFST+1,sp)
- 781  019c 97            	ld	xl,a
- 782  019d a604          	ld	a,#4
- 783  019f 42            	mul	x,a
- 784  01a0 58            	sllw	x
- 785  01a1 58            	sllw	x
- 786  01a2 58            	sllw	x
- 787  01a3 1c2008        	addw	x,#8200
- 788  01a6 cd0000        	call	c_itolx
- 790  01a9 be02          	ldw	x,c_lreg+2
- 791  01ab 89            	pushw	x
- 792  01ac be00          	ldw	x,c_lreg
- 793  01ae 89            	pushw	x
- 794  01af cd0000        	call	_WIZCHIP_READ
- 796  01b2 5b04          	addw	sp,#4
- 797  01b4 5f            	clrw	x
- 798  01b5 97            	ld	xl,a
- 799  01b6 1f04          	ldw	(OFST-1,sp),x
- 801                     ; 195       val1 = (val1 << 8) + WIZCHIP_READ(WIZCHIP_OFFSET_INC(Sn_TX_FSR(sn),1));
- 803  01b8 7b06          	ld	a,(OFST+1,sp)
- 804  01ba 97            	ld	xl,a
- 805  01bb a604          	ld	a,#4
- 806  01bd 42            	mul	x,a
- 807  01be 58            	sllw	x
- 808  01bf 58            	sllw	x
- 809  01c0 58            	sllw	x
- 810  01c1 1c2108        	addw	x,#8456
- 811  01c4 cd0000        	call	c_itolx
- 813  01c7 be02          	ldw	x,c_lreg+2
- 814  01c9 89            	pushw	x
- 815  01ca be00          	ldw	x,c_lreg
- 816  01cc 89            	pushw	x
- 817  01cd cd0000        	call	_WIZCHIP_READ
- 819  01d0 5b04          	addw	sp,#4
- 820  01d2 6b01          	ld	(OFST-4,sp),a
- 822  01d4 1e04          	ldw	x,(OFST-1,sp)
- 823  01d6 4f            	clr	a
- 824  01d7 02            	rlwa	x,a
- 825  01d8 01            	rrwa	x,a
- 826  01d9 1b01          	add	a,(OFST-4,sp)
- 827  01db 2401          	jrnc	L61
- 828  01dd 5c            	incw	x
- 829  01de               L61:
- 830  01de 02            	rlwa	x,a
- 831  01df 1f04          	ldw	(OFST-1,sp),x
- 832  01e1 01            	rrwa	x,a
- 834                     ; 196       if (val1 != 0)
- 836  01e2 1e04          	ldw	x,(OFST-1,sp)
- 837  01e4 2748          	jreq	L552
- 838                     ; 198         val = WIZCHIP_READ(Sn_TX_FSR(sn));
- 840  01e6 7b06          	ld	a,(OFST+1,sp)
- 841  01e8 97            	ld	xl,a
- 842  01e9 a604          	ld	a,#4
- 843  01eb 42            	mul	x,a
- 844  01ec 58            	sllw	x
- 845  01ed 58            	sllw	x
- 846  01ee 58            	sllw	x
- 847  01ef 1c2008        	addw	x,#8200
- 848  01f2 cd0000        	call	c_itolx
- 850  01f5 be02          	ldw	x,c_lreg+2
- 851  01f7 89            	pushw	x
- 852  01f8 be00          	ldw	x,c_lreg
- 853  01fa 89            	pushw	x
- 854  01fb cd0000        	call	_WIZCHIP_READ
- 856  01fe 5b04          	addw	sp,#4
- 857  0200 5f            	clrw	x
- 858  0201 97            	ld	xl,a
- 859  0202 1f02          	ldw	(OFST-3,sp),x
- 861                     ; 199         val = (val << 8) + WIZCHIP_READ(WIZCHIP_OFFSET_INC(Sn_TX_FSR(sn),1));
- 863  0204 7b06          	ld	a,(OFST+1,sp)
- 864  0206 97            	ld	xl,a
- 865  0207 a604          	ld	a,#4
- 866  0209 42            	mul	x,a
- 867  020a 58            	sllw	x
- 868  020b 58            	sllw	x
- 869  020c 58            	sllw	x
- 870  020d 1c2108        	addw	x,#8456
- 871  0210 cd0000        	call	c_itolx
- 873  0213 be02          	ldw	x,c_lreg+2
- 874  0215 89            	pushw	x
- 875  0216 be00          	ldw	x,c_lreg
- 876  0218 89            	pushw	x
- 877  0219 cd0000        	call	_WIZCHIP_READ
- 879  021c 5b04          	addw	sp,#4
- 880  021e 6b01          	ld	(OFST-4,sp),a
- 882  0220 1e02          	ldw	x,(OFST-3,sp)
- 883  0222 4f            	clr	a
- 884  0223 02            	rlwa	x,a
- 885  0224 01            	rrwa	x,a
- 886  0225 1b01          	add	a,(OFST-4,sp)
- 887  0227 2401          	jrnc	L02
- 888  0229 5c            	incw	x
- 889  022a               L02:
- 890  022a 02            	rlwa	x,a
- 891  022b 1f02          	ldw	(OFST-3,sp),x
- 892  022d 01            	rrwa	x,a
- 894  022e               L552:
- 895                     ; 201    }while (val != val1);
- 897  022e 1e02          	ldw	x,(OFST-3,sp)
- 898  0230 1304          	cpw	x,(OFST-1,sp)
- 899  0232 2703          	jreq	L22
- 900  0234 cc019a        	jp	L352
- 901  0237               L22:
- 902                     ; 202    return val;
- 904  0237 1e02          	ldw	x,(OFST-3,sp)
- 907  0239 5b06          	addw	sp,#6
- 908  023b 81            	ret
- 961                     ; 206 uint16_t getSn_RX_RSR(uint8_t sn)
- 961                     ; 207 {
- 962                     	switch	.text
- 963  023c               _getSn_RX_RSR:
- 965  023c 88            	push	a
- 966  023d 5205          	subw	sp,#5
- 967       00000005      OFST:	set	5
- 970                     ; 208    uint16_t val=0,val1=0;
- 972  023f 5f            	clrw	x
- 973  0240 1f02          	ldw	(OFST-3,sp),x
- 977  0242               L113:
- 978                     ; 212       val1 = WIZCHIP_READ(Sn_RX_RSR(sn));
- 980  0242 7b06          	ld	a,(OFST+1,sp)
- 981  0244 97            	ld	xl,a
- 982  0245 a604          	ld	a,#4
- 983  0247 42            	mul	x,a
- 984  0248 58            	sllw	x
- 985  0249 58            	sllw	x
- 986  024a 58            	sllw	x
- 987  024b 1c2608        	addw	x,#9736
- 988  024e cd0000        	call	c_itolx
- 990  0251 be02          	ldw	x,c_lreg+2
- 991  0253 89            	pushw	x
- 992  0254 be00          	ldw	x,c_lreg
- 993  0256 89            	pushw	x
- 994  0257 cd0000        	call	_WIZCHIP_READ
- 996  025a 5b04          	addw	sp,#4
- 997  025c 5f            	clrw	x
- 998  025d 97            	ld	xl,a
- 999  025e 1f04          	ldw	(OFST-1,sp),x
-1001                     ; 213       val1 = (val1 << 8) + WIZCHIP_READ(WIZCHIP_OFFSET_INC(Sn_RX_RSR(sn),1));
-1003  0260 7b06          	ld	a,(OFST+1,sp)
-1004  0262 97            	ld	xl,a
-1005  0263 a604          	ld	a,#4
-1006  0265 42            	mul	x,a
-1007  0266 58            	sllw	x
-1008  0267 58            	sllw	x
-1009  0268 58            	sllw	x
-1010  0269 1c2708        	addw	x,#9992
-1011  026c cd0000        	call	c_itolx
-1013  026f be02          	ldw	x,c_lreg+2
-1014  0271 89            	pushw	x
-1015  0272 be00          	ldw	x,c_lreg
-1016  0274 89            	pushw	x
-1017  0275 cd0000        	call	_WIZCHIP_READ
-1019  0278 5b04          	addw	sp,#4
-1020  027a 6b01          	ld	(OFST-4,sp),a
-1022  027c 1e04          	ldw	x,(OFST-1,sp)
-1023  027e 4f            	clr	a
-1024  027f 02            	rlwa	x,a
-1025  0280 01            	rrwa	x,a
-1026  0281 1b01          	add	a,(OFST-4,sp)
-1027  0283 2401          	jrnc	L62
-1028  0285 5c            	incw	x
-1029  0286               L62:
-1030  0286 02            	rlwa	x,a
-1031  0287 1f04          	ldw	(OFST-1,sp),x
-1032  0289 01            	rrwa	x,a
-1034                     ; 214       if (val1 != 0)
-1036  028a 1e04          	ldw	x,(OFST-1,sp)
-1037  028c 2748          	jreq	L313
-1038                     ; 216         val = WIZCHIP_READ(Sn_RX_RSR(sn));
-1040  028e 7b06          	ld	a,(OFST+1,sp)
-1041  0290 97            	ld	xl,a
-1042  0291 a604          	ld	a,#4
-1043  0293 42            	mul	x,a
-1044  0294 58            	sllw	x
-1045  0295 58            	sllw	x
-1046  0296 58            	sllw	x
-1047  0297 1c2608        	addw	x,#9736
-1048  029a cd0000        	call	c_itolx
-1050  029d be02          	ldw	x,c_lreg+2
-1051  029f 89            	pushw	x
-1052  02a0 be00          	ldw	x,c_lreg
-1053  02a2 89            	pushw	x
-1054  02a3 cd0000        	call	_WIZCHIP_READ
-1056  02a6 5b04          	addw	sp,#4
-1057  02a8 5f            	clrw	x
-1058  02a9 97            	ld	xl,a
-1059  02aa 1f02          	ldw	(OFST-3,sp),x
-1061                     ; 217         val = (val << 8) + WIZCHIP_READ(WIZCHIP_OFFSET_INC(Sn_RX_RSR(sn),1));
-1063  02ac 7b06          	ld	a,(OFST+1,sp)
-1064  02ae 97            	ld	xl,a
-1065  02af a604          	ld	a,#4
-1066  02b1 42            	mul	x,a
-1067  02b2 58            	sllw	x
-1068  02b3 58            	sllw	x
-1069  02b4 58            	sllw	x
-1070  02b5 1c2708        	addw	x,#9992
-1071  02b8 cd0000        	call	c_itolx
-1073  02bb be02          	ldw	x,c_lreg+2
-1074  02bd 89            	pushw	x
-1075  02be be00          	ldw	x,c_lreg
-1076  02c0 89            	pushw	x
-1077  02c1 cd0000        	call	_WIZCHIP_READ
-1079  02c4 5b04          	addw	sp,#4
-1080  02c6 6b01          	ld	(OFST-4,sp),a
-1082  02c8 1e02          	ldw	x,(OFST-3,sp)
-1083  02ca 4f            	clr	a
-1084  02cb 02            	rlwa	x,a
-1085  02cc 01            	rrwa	x,a
-1086  02cd 1b01          	add	a,(OFST-4,sp)
-1087  02cf 2401          	jrnc	L03
-1088  02d1 5c            	incw	x
-1089  02d2               L03:
-1090  02d2 02            	rlwa	x,a
-1091  02d3 1f02          	ldw	(OFST-3,sp),x
-1092  02d5 01            	rrwa	x,a
-1094  02d6               L313:
-1095                     ; 219    }while (val != val1);
-1097  02d6 1e02          	ldw	x,(OFST-3,sp)
-1098  02d8 1304          	cpw	x,(OFST-1,sp)
-1099  02da 2703          	jreq	L23
-1100  02dc cc0242        	jp	L113
-1101  02df               L23:
-1102                     ; 220    return val;
-1104  02df 1e02          	ldw	x,(OFST-3,sp)
-1107  02e1 5b06          	addw	sp,#6
-1108  02e3 81            	ret
-1182                     ; 223 void wiz_send_data(uint8_t sn, uint8_t *wizdata, uint16_t len)
-1182                     ; 224 {
-1183                     	switch	.text
-1184  02e4               _wiz_send_data:
-1186  02e4 88            	push	a
-1187  02e5 520a          	subw	sp,#10
-1188       0000000a      OFST:	set	10
-1191                     ; 225    uint16_t ptr = 0;
-1193                     ; 226    uint32_t addrsel = 0;
-1195                     ; 228    if(len == 0)  return;
-1197  02e7 1e10          	ldw	x,(OFST+6,sp)
-1198  02e9 2603          	jrne	L24
-1199  02eb cc03b1        	jp	L04
-1200  02ee               L24:
-1203                     ; 229    ptr = getSn_TX_WR(sn);
-1205  02ee 7b0b          	ld	a,(OFST+1,sp)
-1206  02f0 97            	ld	xl,a
-1207  02f1 a604          	ld	a,#4
-1208  02f3 42            	mul	x,a
-1209  02f4 58            	sllw	x
-1210  02f5 58            	sllw	x
-1211  02f6 58            	sllw	x
-1212  02f7 1c2508        	addw	x,#9480
-1213  02fa cd0000        	call	c_itolx
-1215  02fd be02          	ldw	x,c_lreg+2
-1216  02ff 89            	pushw	x
-1217  0300 be00          	ldw	x,c_lreg
-1218  0302 89            	pushw	x
-1219  0303 cd0000        	call	_WIZCHIP_READ
-1221  0306 5b04          	addw	sp,#4
-1222  0308 6b04          	ld	(OFST-6,sp),a
-1224  030a 7b0b          	ld	a,(OFST+1,sp)
-1225  030c 97            	ld	xl,a
-1226  030d a604          	ld	a,#4
-1227  030f 42            	mul	x,a
-1228  0310 58            	sllw	x
-1229  0311 58            	sllw	x
-1230  0312 58            	sllw	x
-1231  0313 1c2408        	addw	x,#9224
-1232  0316 cd0000        	call	c_itolx
-1234  0319 be02          	ldw	x,c_lreg+2
-1235  031b 89            	pushw	x
-1236  031c be00          	ldw	x,c_lreg
-1237  031e 89            	pushw	x
-1238  031f cd0000        	call	_WIZCHIP_READ
-1240  0322 5b04          	addw	sp,#4
-1241  0324 5f            	clrw	x
-1242  0325 97            	ld	xl,a
-1243  0326 4f            	clr	a
-1244  0327 02            	rlwa	x,a
-1245  0328 01            	rrwa	x,a
-1246  0329 1b04          	add	a,(OFST-6,sp)
-1247  032b 2401          	jrnc	L63
-1248  032d 5c            	incw	x
-1249  032e               L63:
-1250  032e 02            	rlwa	x,a
-1251  032f 1f09          	ldw	(OFST-1,sp),x
-1252  0331 01            	rrwa	x,a
-1254                     ; 232    addrsel = ((uint32_t)ptr << 8) + (WIZCHIP_TXBUF_BLOCK(sn) << 3);
-1256  0332 7b0b          	ld	a,(OFST+1,sp)
-1257  0334 97            	ld	xl,a
-1258  0335 a604          	ld	a,#4
-1259  0337 42            	mul	x,a
-1260  0338 58            	sllw	x
-1261  0339 58            	sllw	x
-1262  033a 58            	sllw	x
-1263  033b 1c0010        	addw	x,#16
-1264  033e cd0000        	call	c_itolx
-1266  0341 96            	ldw	x,sp
-1267  0342 1c0001        	addw	x,#OFST-9
-1268  0345 cd0000        	call	c_rtol
-1271  0348 1e09          	ldw	x,(OFST-1,sp)
-1272  034a 90ae0100      	ldw	y,#256
-1273  034e cd0000        	call	c_umul
-1275  0351 96            	ldw	x,sp
-1276  0352 1c0001        	addw	x,#OFST-9
-1277  0355 cd0000        	call	c_ladd
-1279  0358 96            	ldw	x,sp
-1280  0359 1c0005        	addw	x,#OFST-5
-1281  035c cd0000        	call	c_rtol
-1284                     ; 234    WIZCHIP_WRITE_BUF(addrsel,wizdata, len);
-1286  035f 1e10          	ldw	x,(OFST+6,sp)
-1287  0361 89            	pushw	x
-1288  0362 1e10          	ldw	x,(OFST+6,sp)
-1289  0364 89            	pushw	x
-1290  0365 1e0b          	ldw	x,(OFST+1,sp)
-1291  0367 89            	pushw	x
-1292  0368 1e0b          	ldw	x,(OFST+1,sp)
-1293  036a 89            	pushw	x
-1294  036b cd0120        	call	_WIZCHIP_WRITE_BUF
-1296  036e 5b08          	addw	sp,#8
-1297                     ; 236    ptr += len;
-1299  0370 1e09          	ldw	x,(OFST-1,sp)
-1300  0372 72fb10        	addw	x,(OFST+6,sp)
-1301  0375 1f09          	ldw	(OFST-1,sp),x
-1303                     ; 237    setSn_TX_WR(sn,ptr);
-1305  0377 7b09          	ld	a,(OFST-1,sp)
-1306  0379 88            	push	a
-1307  037a 7b0c          	ld	a,(OFST+2,sp)
-1308  037c 97            	ld	xl,a
-1309  037d a604          	ld	a,#4
-1310  037f 42            	mul	x,a
-1311  0380 58            	sllw	x
-1312  0381 58            	sllw	x
-1313  0382 58            	sllw	x
-1314  0383 1c2408        	addw	x,#9224
-1315  0386 cd0000        	call	c_itolx
-1317  0389 be02          	ldw	x,c_lreg+2
-1318  038b 89            	pushw	x
-1319  038c be00          	ldw	x,c_lreg
-1320  038e 89            	pushw	x
-1321  038f cd0055        	call	_WIZCHIP_WRITE
-1323  0392 5b05          	addw	sp,#5
-1326  0394 7b0a          	ld	a,(OFST+0,sp)
-1327  0396 88            	push	a
-1328  0397 7b0c          	ld	a,(OFST+2,sp)
-1329  0399 97            	ld	xl,a
-1330  039a a604          	ld	a,#4
-1331  039c 42            	mul	x,a
-1332  039d 58            	sllw	x
-1333  039e 58            	sllw	x
-1334  039f 58            	sllw	x
-1335  03a0 1c2508        	addw	x,#9480
-1336  03a3 cd0000        	call	c_itolx
-1338  03a6 be02          	ldw	x,c_lreg+2
-1339  03a8 89            	pushw	x
-1340  03a9 be00          	ldw	x,c_lreg
-1341  03ab 89            	pushw	x
-1342  03ac cd0055        	call	_WIZCHIP_WRITE
-1344  03af 5b05          	addw	sp,#5
-1345                     ; 238 }
-1346  03b1               L04:
-1350  03b1 5b0b          	addw	sp,#11
-1351  03b3 81            	ret
-1425                     ; 240 void wiz_recv_data(uint8_t sn, uint8_t *wizdata, uint16_t len)
-1425                     ; 241 {
-1426                     	switch	.text
-1427  03b4               _wiz_recv_data:
-1429  03b4 88            	push	a
-1430  03b5 520a          	subw	sp,#10
-1431       0000000a      OFST:	set	10
-1434                     ; 242    uint16_t ptr = 0;
-1436                     ; 243    uint32_t addrsel = 0;
-1438                     ; 245    if(len == 0) return;
-1440  03b7 1e10          	ldw	x,(OFST+6,sp)
-1441  03b9 2603          	jrne	L25
-1442  03bb cc0481        	jp	L05
-1443  03be               L25:
-1446                     ; 246    ptr = getSn_RX_RD(sn);
-1448  03be 7b0b          	ld	a,(OFST+1,sp)
-1449  03c0 97            	ld	xl,a
-1450  03c1 a604          	ld	a,#4
-1451  03c3 42            	mul	x,a
-1452  03c4 58            	sllw	x
-1453  03c5 58            	sllw	x
-1454  03c6 58            	sllw	x
-1455  03c7 1c2908        	addw	x,#10504
-1456  03ca cd0000        	call	c_itolx
-1458  03cd be02          	ldw	x,c_lreg+2
-1459  03cf 89            	pushw	x
-1460  03d0 be00          	ldw	x,c_lreg
-1461  03d2 89            	pushw	x
-1462  03d3 cd0000        	call	_WIZCHIP_READ
-1464  03d6 5b04          	addw	sp,#4
-1465  03d8 6b04          	ld	(OFST-6,sp),a
-1467  03da 7b0b          	ld	a,(OFST+1,sp)
-1468  03dc 97            	ld	xl,a
-1469  03dd a604          	ld	a,#4
-1470  03df 42            	mul	x,a
-1471  03e0 58            	sllw	x
-1472  03e1 58            	sllw	x
-1473  03e2 58            	sllw	x
-1474  03e3 1c2808        	addw	x,#10248
-1475  03e6 cd0000        	call	c_itolx
-1477  03e9 be02          	ldw	x,c_lreg+2
-1478  03eb 89            	pushw	x
-1479  03ec be00          	ldw	x,c_lreg
-1480  03ee 89            	pushw	x
-1481  03ef cd0000        	call	_WIZCHIP_READ
-1483  03f2 5b04          	addw	sp,#4
-1484  03f4 5f            	clrw	x
-1485  03f5 97            	ld	xl,a
-1486  03f6 4f            	clr	a
-1487  03f7 02            	rlwa	x,a
-1488  03f8 01            	rrwa	x,a
-1489  03f9 1b04          	add	a,(OFST-6,sp)
-1490  03fb 2401          	jrnc	L64
-1491  03fd 5c            	incw	x
-1492  03fe               L64:
-1493  03fe 02            	rlwa	x,a
-1494  03ff 1f09          	ldw	(OFST-1,sp),x
-1495  0401 01            	rrwa	x,a
-1497                     ; 249    addrsel = ((uint32_t)ptr << 8) + (WIZCHIP_RXBUF_BLOCK(sn) << 3);
-1499  0402 7b0b          	ld	a,(OFST+1,sp)
-1500  0404 97            	ld	xl,a
-1501  0405 a604          	ld	a,#4
-1502  0407 42            	mul	x,a
-1503  0408 58            	sllw	x
-1504  0409 58            	sllw	x
-1505  040a 58            	sllw	x
-1506  040b 1c0018        	addw	x,#24
-1507  040e cd0000        	call	c_itolx
-1509  0411 96            	ldw	x,sp
-1510  0412 1c0001        	addw	x,#OFST-9
-1511  0415 cd0000        	call	c_rtol
-1514  0418 1e09          	ldw	x,(OFST-1,sp)
-1515  041a 90ae0100      	ldw	y,#256
-1516  041e cd0000        	call	c_umul
-1518  0421 96            	ldw	x,sp
-1519  0422 1c0001        	addw	x,#OFST-9
-1520  0425 cd0000        	call	c_ladd
-1522  0428 96            	ldw	x,sp
-1523  0429 1c0005        	addw	x,#OFST-5
-1524  042c cd0000        	call	c_rtol
-1527                     ; 251    WIZCHIP_READ_BUF(addrsel, wizdata, len);
-1529  042f 1e10          	ldw	x,(OFST+6,sp)
-1530  0431 89            	pushw	x
-1531  0432 1e10          	ldw	x,(OFST+6,sp)
-1532  0434 89            	pushw	x
-1533  0435 1e0b          	ldw	x,(OFST+1,sp)
-1534  0437 89            	pushw	x
-1535  0438 1e0b          	ldw	x,(OFST+1,sp)
-1536  043a 89            	pushw	x
-1537  043b cd00ae        	call	_WIZCHIP_READ_BUF
-1539  043e 5b08          	addw	sp,#8
-1540                     ; 252    ptr += len;
-1542  0440 1e09          	ldw	x,(OFST-1,sp)
-1543  0442 72fb10        	addw	x,(OFST+6,sp)
-1544  0445 1f09          	ldw	(OFST-1,sp),x
-1546                     ; 254    setSn_RX_RD(sn,ptr);
-1548  0447 7b09          	ld	a,(OFST-1,sp)
-1549  0449 88            	push	a
-1550  044a 7b0c          	ld	a,(OFST+2,sp)
-1551  044c 97            	ld	xl,a
-1552  044d a604          	ld	a,#4
-1553  044f 42            	mul	x,a
-1554  0450 58            	sllw	x
-1555  0451 58            	sllw	x
-1556  0452 58            	sllw	x
-1557  0453 1c2808        	addw	x,#10248
-1558  0456 cd0000        	call	c_itolx
-1560  0459 be02          	ldw	x,c_lreg+2
-1561  045b 89            	pushw	x
-1562  045c be00          	ldw	x,c_lreg
-1563  045e 89            	pushw	x
-1564  045f cd0055        	call	_WIZCHIP_WRITE
-1566  0462 5b05          	addw	sp,#5
-1569  0464 7b0a          	ld	a,(OFST+0,sp)
-1570  0466 88            	push	a
-1571  0467 7b0c          	ld	a,(OFST+2,sp)
-1572  0469 97            	ld	xl,a
-1573  046a a604          	ld	a,#4
-1574  046c 42            	mul	x,a
-1575  046d 58            	sllw	x
-1576  046e 58            	sllw	x
-1577  046f 58            	sllw	x
-1578  0470 1c2908        	addw	x,#10504
-1579  0473 cd0000        	call	c_itolx
-1581  0476 be02          	ldw	x,c_lreg+2
-1582  0478 89            	pushw	x
-1583  0479 be00          	ldw	x,c_lreg
-1584  047b 89            	pushw	x
-1585  047c cd0055        	call	_WIZCHIP_WRITE
-1587  047f 5b05          	addw	sp,#5
-1588                     ; 255 }
-1589  0481               L05:
-1593  0481 5b0b          	addw	sp,#11
-1594  0483 81            	ret
-1648                     ; 258 void wiz_recv_ignore(uint8_t sn, uint16_t len)
-1648                     ; 259 {
-1649                     	switch	.text
-1650  0484               _wiz_recv_ignore:
-1652  0484 88            	push	a
-1653  0485 5203          	subw	sp,#3
-1654       00000003      OFST:	set	3
-1657                     ; 260    uint16_t ptr = 0;
-1659                     ; 262    ptr = getSn_RX_RD(sn);
-1661  0487 97            	ld	xl,a
-1662  0488 a604          	ld	a,#4
-1663  048a 42            	mul	x,a
-1664  048b 58            	sllw	x
-1665  048c 58            	sllw	x
-1666  048d 58            	sllw	x
-1667  048e 1c2908        	addw	x,#10504
-1668  0491 cd0000        	call	c_itolx
-1670  0494 be02          	ldw	x,c_lreg+2
-1671  0496 89            	pushw	x
-1672  0497 be00          	ldw	x,c_lreg
-1673  0499 89            	pushw	x
-1674  049a cd0000        	call	_WIZCHIP_READ
-1676  049d 5b04          	addw	sp,#4
-1677  049f 6b01          	ld	(OFST-2,sp),a
-1679  04a1 7b04          	ld	a,(OFST+1,sp)
-1680  04a3 97            	ld	xl,a
-1681  04a4 a604          	ld	a,#4
-1682  04a6 42            	mul	x,a
-1683  04a7 58            	sllw	x
-1684  04a8 58            	sllw	x
-1685  04a9 58            	sllw	x
-1686  04aa 1c2808        	addw	x,#10248
-1687  04ad cd0000        	call	c_itolx
-1689  04b0 be02          	ldw	x,c_lreg+2
-1690  04b2 89            	pushw	x
-1691  04b3 be00          	ldw	x,c_lreg
-1692  04b5 89            	pushw	x
-1693  04b6 cd0000        	call	_WIZCHIP_READ
-1695  04b9 5b04          	addw	sp,#4
-1696  04bb 5f            	clrw	x
-1697  04bc 97            	ld	xl,a
-1698  04bd 4f            	clr	a
-1699  04be 02            	rlwa	x,a
-1700  04bf 01            	rrwa	x,a
-1701  04c0 1b01          	add	a,(OFST-2,sp)
-1702  04c2 2401          	jrnc	L65
-1703  04c4 5c            	incw	x
-1704  04c5               L65:
-1705  04c5 02            	rlwa	x,a
-1706  04c6 1f02          	ldw	(OFST-1,sp),x
-1707  04c8 01            	rrwa	x,a
-1709                     ; 263    ptr += len;
-1711  04c9 1e02          	ldw	x,(OFST-1,sp)
-1712  04cb 72fb07        	addw	x,(OFST+4,sp)
-1713  04ce 1f02          	ldw	(OFST-1,sp),x
-1715                     ; 264    setSn_RX_RD(sn,ptr);
-1717  04d0 7b02          	ld	a,(OFST-1,sp)
-1718  04d2 88            	push	a
-1719  04d3 7b05          	ld	a,(OFST+2,sp)
-1720  04d5 97            	ld	xl,a
-1721  04d6 a604          	ld	a,#4
-1722  04d8 42            	mul	x,a
-1723  04d9 58            	sllw	x
-1724  04da 58            	sllw	x
-1725  04db 58            	sllw	x
-1726  04dc 1c2808        	addw	x,#10248
-1727  04df cd0000        	call	c_itolx
-1729  04e2 be02          	ldw	x,c_lreg+2
-1730  04e4 89            	pushw	x
-1731  04e5 be00          	ldw	x,c_lreg
-1732  04e7 89            	pushw	x
-1733  04e8 cd0055        	call	_WIZCHIP_WRITE
-1735  04eb 5b05          	addw	sp,#5
-1738  04ed 7b03          	ld	a,(OFST+0,sp)
-1739  04ef 88            	push	a
-1740  04f0 7b05          	ld	a,(OFST+2,sp)
-1741  04f2 97            	ld	xl,a
-1742  04f3 a604          	ld	a,#4
-1743  04f5 42            	mul	x,a
-1744  04f6 58            	sllw	x
-1745  04f7 58            	sllw	x
-1746  04f8 58            	sllw	x
-1747  04f9 1c2908        	addw	x,#10504
-1748  04fc cd0000        	call	c_itolx
-1750  04ff be02          	ldw	x,c_lreg+2
-1751  0501 89            	pushw	x
-1752  0502 be00          	ldw	x,c_lreg
-1753  0504 89            	pushw	x
-1754  0505 cd0055        	call	_WIZCHIP_WRITE
-1756  0508 5b05          	addw	sp,#5
-1757                     ; 265 }
-1761  050a 5b04          	addw	sp,#4
-1762  050c 81            	ret
-1775                     	xdef	_wiz_recv_ignore
-1776                     	xdef	_wiz_recv_data
-1777                     	xdef	_wiz_send_data
-1778                     	xdef	_getSn_RX_RSR
-1779                     	xdef	_getSn_TX_FSR
-1780                     	xdef	_WIZCHIP_WRITE_BUF
-1781                     	xdef	_WIZCHIP_READ_BUF
-1782                     	xdef	_WIZCHIP_WRITE
-1783                     	xdef	_WIZCHIP_READ
-1784                     	xref.b	_WIZCHIP
-1785                     	xref.b	c_lreg
-1786                     	xref.b	c_x
-1787                     	xref.b	c_y
-1806                     	xref	c_ladd
-1807                     	xref	c_rtol
-1808                     	xref	c_umul
-1809                     	xref	c_itolx
-1810                     	end
+ 770                     ; 188 uint16_t getSn_TX_FSR(uint8_t sn)
+ 770                     ; 189 {
+ 771                     	switch	.text
+ 772  0194               _getSn_TX_FSR:
+ 774  0194 88            	push	a
+ 775  0195 5206          	subw	sp,#6
+ 776       00000006      OFST:	set	6
+ 779                     ; 190    uint16_t val=0,val1=0;
+ 781  0197 5f            	clrw	x
+ 782  0198 1f03          	ldw	(OFST-3,sp),x
+ 786                     ; 191    uint8_t  retry = 100; /* guard against SPI-noise causing an unstable read forever */
+ 788  019a a664          	ld	a,#100
+ 789  019c 6b02          	ld	(OFST-4,sp),a
+ 791  019e               L752:
+ 792                     ; 195       val1 = WIZCHIP_READ(Sn_TX_FSR(sn));
+ 794  019e 7b07          	ld	a,(OFST+1,sp)
+ 795  01a0 97            	ld	xl,a
+ 796  01a1 a604          	ld	a,#4
+ 797  01a3 42            	mul	x,a
+ 798  01a4 58            	sllw	x
+ 799  01a5 58            	sllw	x
+ 800  01a6 58            	sllw	x
+ 801  01a7 1c2008        	addw	x,#8200
+ 802  01aa cd0000        	call	c_itolx
+ 804  01ad be02          	ldw	x,c_lreg+2
+ 805  01af 89            	pushw	x
+ 806  01b0 be00          	ldw	x,c_lreg
+ 807  01b2 89            	pushw	x
+ 808  01b3 cd0000        	call	_WIZCHIP_READ
+ 810  01b6 5b04          	addw	sp,#4
+ 811  01b8 5f            	clrw	x
+ 812  01b9 97            	ld	xl,a
+ 813  01ba 1f05          	ldw	(OFST-1,sp),x
+ 815                     ; 196       val1 = (val1 << 8) + WIZCHIP_READ(WIZCHIP_OFFSET_INC(Sn_TX_FSR(sn),1));
+ 817  01bc 7b07          	ld	a,(OFST+1,sp)
+ 818  01be 97            	ld	xl,a
+ 819  01bf a604          	ld	a,#4
+ 820  01c1 42            	mul	x,a
+ 821  01c2 58            	sllw	x
+ 822  01c3 58            	sllw	x
+ 823  01c4 58            	sllw	x
+ 824  01c5 1c2108        	addw	x,#8456
+ 825  01c8 cd0000        	call	c_itolx
+ 827  01cb be02          	ldw	x,c_lreg+2
+ 828  01cd 89            	pushw	x
+ 829  01ce be00          	ldw	x,c_lreg
+ 830  01d0 89            	pushw	x
+ 831  01d1 cd0000        	call	_WIZCHIP_READ
+ 833  01d4 5b04          	addw	sp,#4
+ 834  01d6 6b01          	ld	(OFST-5,sp),a
+ 836  01d8 1e05          	ldw	x,(OFST-1,sp)
+ 837  01da 4f            	clr	a
+ 838  01db 02            	rlwa	x,a
+ 839  01dc 01            	rrwa	x,a
+ 840  01dd 1b01          	add	a,(OFST-5,sp)
+ 841  01df 2401          	jrnc	L61
+ 842  01e1 5c            	incw	x
+ 843  01e2               L61:
+ 844  01e2 02            	rlwa	x,a
+ 845  01e3 1f05          	ldw	(OFST-1,sp),x
+ 846  01e5 01            	rrwa	x,a
+ 848                     ; 197       if (val1 != 0)
+ 850  01e6 1e05          	ldw	x,(OFST-1,sp)
+ 851  01e8 2748          	jreq	L162
+ 852                     ; 199         val = WIZCHIP_READ(Sn_TX_FSR(sn));
+ 854  01ea 7b07          	ld	a,(OFST+1,sp)
+ 855  01ec 97            	ld	xl,a
+ 856  01ed a604          	ld	a,#4
+ 857  01ef 42            	mul	x,a
+ 858  01f0 58            	sllw	x
+ 859  01f1 58            	sllw	x
+ 860  01f2 58            	sllw	x
+ 861  01f3 1c2008        	addw	x,#8200
+ 862  01f6 cd0000        	call	c_itolx
+ 864  01f9 be02          	ldw	x,c_lreg+2
+ 865  01fb 89            	pushw	x
+ 866  01fc be00          	ldw	x,c_lreg
+ 867  01fe 89            	pushw	x
+ 868  01ff cd0000        	call	_WIZCHIP_READ
+ 870  0202 5b04          	addw	sp,#4
+ 871  0204 5f            	clrw	x
+ 872  0205 97            	ld	xl,a
+ 873  0206 1f03          	ldw	(OFST-3,sp),x
+ 875                     ; 200         val = (val << 8) + WIZCHIP_READ(WIZCHIP_OFFSET_INC(Sn_TX_FSR(sn),1));
+ 877  0208 7b07          	ld	a,(OFST+1,sp)
+ 878  020a 97            	ld	xl,a
+ 879  020b a604          	ld	a,#4
+ 880  020d 42            	mul	x,a
+ 881  020e 58            	sllw	x
+ 882  020f 58            	sllw	x
+ 883  0210 58            	sllw	x
+ 884  0211 1c2108        	addw	x,#8456
+ 885  0214 cd0000        	call	c_itolx
+ 887  0217 be02          	ldw	x,c_lreg+2
+ 888  0219 89            	pushw	x
+ 889  021a be00          	ldw	x,c_lreg
+ 890  021c 89            	pushw	x
+ 891  021d cd0000        	call	_WIZCHIP_READ
+ 893  0220 5b04          	addw	sp,#4
+ 894  0222 6b01          	ld	(OFST-5,sp),a
+ 896  0224 1e03          	ldw	x,(OFST-3,sp)
+ 897  0226 4f            	clr	a
+ 898  0227 02            	rlwa	x,a
+ 899  0228 01            	rrwa	x,a
+ 900  0229 1b01          	add	a,(OFST-5,sp)
+ 901  022b 2401          	jrnc	L02
+ 902  022d 5c            	incw	x
+ 903  022e               L02:
+ 904  022e 02            	rlwa	x,a
+ 905  022f 1f03          	ldw	(OFST-3,sp),x
+ 906  0231 01            	rrwa	x,a
+ 908  0232               L162:
+ 909                     ; 202    }while ((val != val1) && (--retry));
+ 911  0232 1e03          	ldw	x,(OFST-3,sp)
+ 912  0234 1305          	cpw	x,(OFST-1,sp)
+ 913  0236 2707          	jreq	L762
+ 915  0238 0a02          	dec	(OFST-4,sp)
+ 917  023a 2703          	jreq	L22
+ 918  023c cc019e        	jp	L752
+ 919  023f               L22:
+ 920  023f               L762:
+ 921                     ; 203    return val;
+ 923  023f 1e03          	ldw	x,(OFST-3,sp)
+ 926  0241 5b07          	addw	sp,#7
+ 927  0243 81            	ret
+ 989                     ; 207 uint16_t getSn_RX_RSR(uint8_t sn)
+ 989                     ; 208 {
+ 990                     	switch	.text
+ 991  0244               _getSn_RX_RSR:
+ 993  0244 88            	push	a
+ 994  0245 5206          	subw	sp,#6
+ 995       00000006      OFST:	set	6
+ 998                     ; 209    uint16_t val=0,val1=0;
+1000  0247 5f            	clrw	x
+1001  0248 1f03          	ldw	(OFST-3,sp),x
+1005                     ; 210    uint8_t  retry = 100; /* guard against SPI-noise causing an unstable read forever */
+1007  024a a664          	ld	a,#100
+1008  024c 6b02          	ld	(OFST-4,sp),a
+1010  024e               L323:
+1011                     ; 214       val1 = WIZCHIP_READ(Sn_RX_RSR(sn));
+1013  024e 7b07          	ld	a,(OFST+1,sp)
+1014  0250 97            	ld	xl,a
+1015  0251 a604          	ld	a,#4
+1016  0253 42            	mul	x,a
+1017  0254 58            	sllw	x
+1018  0255 58            	sllw	x
+1019  0256 58            	sllw	x
+1020  0257 1c2608        	addw	x,#9736
+1021  025a cd0000        	call	c_itolx
+1023  025d be02          	ldw	x,c_lreg+2
+1024  025f 89            	pushw	x
+1025  0260 be00          	ldw	x,c_lreg
+1026  0262 89            	pushw	x
+1027  0263 cd0000        	call	_WIZCHIP_READ
+1029  0266 5b04          	addw	sp,#4
+1030  0268 5f            	clrw	x
+1031  0269 97            	ld	xl,a
+1032  026a 1f05          	ldw	(OFST-1,sp),x
+1034                     ; 215       val1 = (val1 << 8) + WIZCHIP_READ(WIZCHIP_OFFSET_INC(Sn_RX_RSR(sn),1));
+1036  026c 7b07          	ld	a,(OFST+1,sp)
+1037  026e 97            	ld	xl,a
+1038  026f a604          	ld	a,#4
+1039  0271 42            	mul	x,a
+1040  0272 58            	sllw	x
+1041  0273 58            	sllw	x
+1042  0274 58            	sllw	x
+1043  0275 1c2708        	addw	x,#9992
+1044  0278 cd0000        	call	c_itolx
+1046  027b be02          	ldw	x,c_lreg+2
+1047  027d 89            	pushw	x
+1048  027e be00          	ldw	x,c_lreg
+1049  0280 89            	pushw	x
+1050  0281 cd0000        	call	_WIZCHIP_READ
+1052  0284 5b04          	addw	sp,#4
+1053  0286 6b01          	ld	(OFST-5,sp),a
+1055  0288 1e05          	ldw	x,(OFST-1,sp)
+1056  028a 4f            	clr	a
+1057  028b 02            	rlwa	x,a
+1058  028c 01            	rrwa	x,a
+1059  028d 1b01          	add	a,(OFST-5,sp)
+1060  028f 2401          	jrnc	L62
+1061  0291 5c            	incw	x
+1062  0292               L62:
+1063  0292 02            	rlwa	x,a
+1064  0293 1f05          	ldw	(OFST-1,sp),x
+1065  0295 01            	rrwa	x,a
+1067                     ; 216       if (val1 != 0)
+1069  0296 1e05          	ldw	x,(OFST-1,sp)
+1070  0298 2748          	jreq	L523
+1071                     ; 218         val = WIZCHIP_READ(Sn_RX_RSR(sn));
+1073  029a 7b07          	ld	a,(OFST+1,sp)
+1074  029c 97            	ld	xl,a
+1075  029d a604          	ld	a,#4
+1076  029f 42            	mul	x,a
+1077  02a0 58            	sllw	x
+1078  02a1 58            	sllw	x
+1079  02a2 58            	sllw	x
+1080  02a3 1c2608        	addw	x,#9736
+1081  02a6 cd0000        	call	c_itolx
+1083  02a9 be02          	ldw	x,c_lreg+2
+1084  02ab 89            	pushw	x
+1085  02ac be00          	ldw	x,c_lreg
+1086  02ae 89            	pushw	x
+1087  02af cd0000        	call	_WIZCHIP_READ
+1089  02b2 5b04          	addw	sp,#4
+1090  02b4 5f            	clrw	x
+1091  02b5 97            	ld	xl,a
+1092  02b6 1f03          	ldw	(OFST-3,sp),x
+1094                     ; 219         val = (val << 8) + WIZCHIP_READ(WIZCHIP_OFFSET_INC(Sn_RX_RSR(sn),1));
+1096  02b8 7b07          	ld	a,(OFST+1,sp)
+1097  02ba 97            	ld	xl,a
+1098  02bb a604          	ld	a,#4
+1099  02bd 42            	mul	x,a
+1100  02be 58            	sllw	x
+1101  02bf 58            	sllw	x
+1102  02c0 58            	sllw	x
+1103  02c1 1c2708        	addw	x,#9992
+1104  02c4 cd0000        	call	c_itolx
+1106  02c7 be02          	ldw	x,c_lreg+2
+1107  02c9 89            	pushw	x
+1108  02ca be00          	ldw	x,c_lreg
+1109  02cc 89            	pushw	x
+1110  02cd cd0000        	call	_WIZCHIP_READ
+1112  02d0 5b04          	addw	sp,#4
+1113  02d2 6b01          	ld	(OFST-5,sp),a
+1115  02d4 1e03          	ldw	x,(OFST-3,sp)
+1116  02d6 4f            	clr	a
+1117  02d7 02            	rlwa	x,a
+1118  02d8 01            	rrwa	x,a
+1119  02d9 1b01          	add	a,(OFST-5,sp)
+1120  02db 2401          	jrnc	L03
+1121  02dd 5c            	incw	x
+1122  02de               L03:
+1123  02de 02            	rlwa	x,a
+1124  02df 1f03          	ldw	(OFST-3,sp),x
+1125  02e1 01            	rrwa	x,a
+1127  02e2               L523:
+1128                     ; 221    }while ((val != val1) && (--retry));
+1130  02e2 1e03          	ldw	x,(OFST-3,sp)
+1131  02e4 1305          	cpw	x,(OFST-1,sp)
+1132  02e6 2707          	jreq	L333
+1134  02e8 0a02          	dec	(OFST-4,sp)
+1136  02ea 2703          	jreq	L23
+1137  02ec cc024e        	jp	L323
+1138  02ef               L23:
+1139  02ef               L333:
+1140                     ; 222    return val;
+1142  02ef 1e03          	ldw	x,(OFST-3,sp)
+1145  02f1 5b07          	addw	sp,#7
+1146  02f3 81            	ret
+1220                     ; 225 void wiz_send_data(uint8_t sn, uint8_t *wizdata, uint16_t len)
+1220                     ; 226 {
+1221                     	switch	.text
+1222  02f4               _wiz_send_data:
+1224  02f4 88            	push	a
+1225  02f5 520a          	subw	sp,#10
+1226       0000000a      OFST:	set	10
+1229                     ; 227    uint16_t ptr = 0;
+1231                     ; 228    uint32_t addrsel = 0;
+1233                     ; 230    if(len == 0)  return;
+1235  02f7 1e10          	ldw	x,(OFST+6,sp)
+1236  02f9 2603          	jrne	L24
+1237  02fb cc03c1        	jp	L04
+1238  02fe               L24:
+1241                     ; 231    ptr = getSn_TX_WR(sn);
+1243  02fe 7b0b          	ld	a,(OFST+1,sp)
+1244  0300 97            	ld	xl,a
+1245  0301 a604          	ld	a,#4
+1246  0303 42            	mul	x,a
+1247  0304 58            	sllw	x
+1248  0305 58            	sllw	x
+1249  0306 58            	sllw	x
+1250  0307 1c2508        	addw	x,#9480
+1251  030a cd0000        	call	c_itolx
+1253  030d be02          	ldw	x,c_lreg+2
+1254  030f 89            	pushw	x
+1255  0310 be00          	ldw	x,c_lreg
+1256  0312 89            	pushw	x
+1257  0313 cd0000        	call	_WIZCHIP_READ
+1259  0316 5b04          	addw	sp,#4
+1260  0318 6b04          	ld	(OFST-6,sp),a
+1262  031a 7b0b          	ld	a,(OFST+1,sp)
+1263  031c 97            	ld	xl,a
+1264  031d a604          	ld	a,#4
+1265  031f 42            	mul	x,a
+1266  0320 58            	sllw	x
+1267  0321 58            	sllw	x
+1268  0322 58            	sllw	x
+1269  0323 1c2408        	addw	x,#9224
+1270  0326 cd0000        	call	c_itolx
+1272  0329 be02          	ldw	x,c_lreg+2
+1273  032b 89            	pushw	x
+1274  032c be00          	ldw	x,c_lreg
+1275  032e 89            	pushw	x
+1276  032f cd0000        	call	_WIZCHIP_READ
+1278  0332 5b04          	addw	sp,#4
+1279  0334 5f            	clrw	x
+1280  0335 97            	ld	xl,a
+1281  0336 4f            	clr	a
+1282  0337 02            	rlwa	x,a
+1283  0338 01            	rrwa	x,a
+1284  0339 1b04          	add	a,(OFST-6,sp)
+1285  033b 2401          	jrnc	L63
+1286  033d 5c            	incw	x
+1287  033e               L63:
+1288  033e 02            	rlwa	x,a
+1289  033f 1f09          	ldw	(OFST-1,sp),x
+1290  0341 01            	rrwa	x,a
+1292                     ; 234    addrsel = ((uint32_t)ptr << 8) + (WIZCHIP_TXBUF_BLOCK(sn) << 3);
+1294  0342 7b0b          	ld	a,(OFST+1,sp)
+1295  0344 97            	ld	xl,a
+1296  0345 a604          	ld	a,#4
+1297  0347 42            	mul	x,a
+1298  0348 58            	sllw	x
+1299  0349 58            	sllw	x
+1300  034a 58            	sllw	x
+1301  034b 1c0010        	addw	x,#16
+1302  034e cd0000        	call	c_itolx
+1304  0351 96            	ldw	x,sp
+1305  0352 1c0001        	addw	x,#OFST-9
+1306  0355 cd0000        	call	c_rtol
+1309  0358 1e09          	ldw	x,(OFST-1,sp)
+1310  035a 90ae0100      	ldw	y,#256
+1311  035e cd0000        	call	c_umul
+1313  0361 96            	ldw	x,sp
+1314  0362 1c0001        	addw	x,#OFST-9
+1315  0365 cd0000        	call	c_ladd
+1317  0368 96            	ldw	x,sp
+1318  0369 1c0005        	addw	x,#OFST-5
+1319  036c cd0000        	call	c_rtol
+1322                     ; 236    WIZCHIP_WRITE_BUF(addrsel,wizdata, len);
+1324  036f 1e10          	ldw	x,(OFST+6,sp)
+1325  0371 89            	pushw	x
+1326  0372 1e10          	ldw	x,(OFST+6,sp)
+1327  0374 89            	pushw	x
+1328  0375 1e0b          	ldw	x,(OFST+1,sp)
+1329  0377 89            	pushw	x
+1330  0378 1e0b          	ldw	x,(OFST+1,sp)
+1331  037a 89            	pushw	x
+1332  037b cd0120        	call	_WIZCHIP_WRITE_BUF
+1334  037e 5b08          	addw	sp,#8
+1335                     ; 238    ptr += len;
+1337  0380 1e09          	ldw	x,(OFST-1,sp)
+1338  0382 72fb10        	addw	x,(OFST+6,sp)
+1339  0385 1f09          	ldw	(OFST-1,sp),x
+1341                     ; 239    setSn_TX_WR(sn,ptr);
+1343  0387 7b09          	ld	a,(OFST-1,sp)
+1344  0389 88            	push	a
+1345  038a 7b0c          	ld	a,(OFST+2,sp)
+1346  038c 97            	ld	xl,a
+1347  038d a604          	ld	a,#4
+1348  038f 42            	mul	x,a
+1349  0390 58            	sllw	x
+1350  0391 58            	sllw	x
+1351  0392 58            	sllw	x
+1352  0393 1c2408        	addw	x,#9224
+1353  0396 cd0000        	call	c_itolx
+1355  0399 be02          	ldw	x,c_lreg+2
+1356  039b 89            	pushw	x
+1357  039c be00          	ldw	x,c_lreg
+1358  039e 89            	pushw	x
+1359  039f cd0055        	call	_WIZCHIP_WRITE
+1361  03a2 5b05          	addw	sp,#5
+1364  03a4 7b0a          	ld	a,(OFST+0,sp)
+1365  03a6 88            	push	a
+1366  03a7 7b0c          	ld	a,(OFST+2,sp)
+1367  03a9 97            	ld	xl,a
+1368  03aa a604          	ld	a,#4
+1369  03ac 42            	mul	x,a
+1370  03ad 58            	sllw	x
+1371  03ae 58            	sllw	x
+1372  03af 58            	sllw	x
+1373  03b0 1c2508        	addw	x,#9480
+1374  03b3 cd0000        	call	c_itolx
+1376  03b6 be02          	ldw	x,c_lreg+2
+1377  03b8 89            	pushw	x
+1378  03b9 be00          	ldw	x,c_lreg
+1379  03bb 89            	pushw	x
+1380  03bc cd0055        	call	_WIZCHIP_WRITE
+1382  03bf 5b05          	addw	sp,#5
+1383                     ; 240 }
+1384  03c1               L04:
+1388  03c1 5b0b          	addw	sp,#11
+1389  03c3 81            	ret
+1463                     ; 242 void wiz_recv_data(uint8_t sn, uint8_t *wizdata, uint16_t len)
+1463                     ; 243 {
+1464                     	switch	.text
+1465  03c4               _wiz_recv_data:
+1467  03c4 88            	push	a
+1468  03c5 520a          	subw	sp,#10
+1469       0000000a      OFST:	set	10
+1472                     ; 244    uint16_t ptr = 0;
+1474                     ; 245    uint32_t addrsel = 0;
+1476                     ; 247    if(len == 0) return;
+1478  03c7 1e10          	ldw	x,(OFST+6,sp)
+1479  03c9 2603          	jrne	L25
+1480  03cb cc0491        	jp	L05
+1481  03ce               L25:
+1484                     ; 248    ptr = getSn_RX_RD(sn);
+1486  03ce 7b0b          	ld	a,(OFST+1,sp)
+1487  03d0 97            	ld	xl,a
+1488  03d1 a604          	ld	a,#4
+1489  03d3 42            	mul	x,a
+1490  03d4 58            	sllw	x
+1491  03d5 58            	sllw	x
+1492  03d6 58            	sllw	x
+1493  03d7 1c2908        	addw	x,#10504
+1494  03da cd0000        	call	c_itolx
+1496  03dd be02          	ldw	x,c_lreg+2
+1497  03df 89            	pushw	x
+1498  03e0 be00          	ldw	x,c_lreg
+1499  03e2 89            	pushw	x
+1500  03e3 cd0000        	call	_WIZCHIP_READ
+1502  03e6 5b04          	addw	sp,#4
+1503  03e8 6b04          	ld	(OFST-6,sp),a
+1505  03ea 7b0b          	ld	a,(OFST+1,sp)
+1506  03ec 97            	ld	xl,a
+1507  03ed a604          	ld	a,#4
+1508  03ef 42            	mul	x,a
+1509  03f0 58            	sllw	x
+1510  03f1 58            	sllw	x
+1511  03f2 58            	sllw	x
+1512  03f3 1c2808        	addw	x,#10248
+1513  03f6 cd0000        	call	c_itolx
+1515  03f9 be02          	ldw	x,c_lreg+2
+1516  03fb 89            	pushw	x
+1517  03fc be00          	ldw	x,c_lreg
+1518  03fe 89            	pushw	x
+1519  03ff cd0000        	call	_WIZCHIP_READ
+1521  0402 5b04          	addw	sp,#4
+1522  0404 5f            	clrw	x
+1523  0405 97            	ld	xl,a
+1524  0406 4f            	clr	a
+1525  0407 02            	rlwa	x,a
+1526  0408 01            	rrwa	x,a
+1527  0409 1b04          	add	a,(OFST-6,sp)
+1528  040b 2401          	jrnc	L64
+1529  040d 5c            	incw	x
+1530  040e               L64:
+1531  040e 02            	rlwa	x,a
+1532  040f 1f09          	ldw	(OFST-1,sp),x
+1533  0411 01            	rrwa	x,a
+1535                     ; 251    addrsel = ((uint32_t)ptr << 8) + (WIZCHIP_RXBUF_BLOCK(sn) << 3);
+1537  0412 7b0b          	ld	a,(OFST+1,sp)
+1538  0414 97            	ld	xl,a
+1539  0415 a604          	ld	a,#4
+1540  0417 42            	mul	x,a
+1541  0418 58            	sllw	x
+1542  0419 58            	sllw	x
+1543  041a 58            	sllw	x
+1544  041b 1c0018        	addw	x,#24
+1545  041e cd0000        	call	c_itolx
+1547  0421 96            	ldw	x,sp
+1548  0422 1c0001        	addw	x,#OFST-9
+1549  0425 cd0000        	call	c_rtol
+1552  0428 1e09          	ldw	x,(OFST-1,sp)
+1553  042a 90ae0100      	ldw	y,#256
+1554  042e cd0000        	call	c_umul
+1556  0431 96            	ldw	x,sp
+1557  0432 1c0001        	addw	x,#OFST-9
+1558  0435 cd0000        	call	c_ladd
+1560  0438 96            	ldw	x,sp
+1561  0439 1c0005        	addw	x,#OFST-5
+1562  043c cd0000        	call	c_rtol
+1565                     ; 253    WIZCHIP_READ_BUF(addrsel, wizdata, len);
+1567  043f 1e10          	ldw	x,(OFST+6,sp)
+1568  0441 89            	pushw	x
+1569  0442 1e10          	ldw	x,(OFST+6,sp)
+1570  0444 89            	pushw	x
+1571  0445 1e0b          	ldw	x,(OFST+1,sp)
+1572  0447 89            	pushw	x
+1573  0448 1e0b          	ldw	x,(OFST+1,sp)
+1574  044a 89            	pushw	x
+1575  044b cd00ae        	call	_WIZCHIP_READ_BUF
+1577  044e 5b08          	addw	sp,#8
+1578                     ; 254    ptr += len;
+1580  0450 1e09          	ldw	x,(OFST-1,sp)
+1581  0452 72fb10        	addw	x,(OFST+6,sp)
+1582  0455 1f09          	ldw	(OFST-1,sp),x
+1584                     ; 256    setSn_RX_RD(sn,ptr);
+1586  0457 7b09          	ld	a,(OFST-1,sp)
+1587  0459 88            	push	a
+1588  045a 7b0c          	ld	a,(OFST+2,sp)
+1589  045c 97            	ld	xl,a
+1590  045d a604          	ld	a,#4
+1591  045f 42            	mul	x,a
+1592  0460 58            	sllw	x
+1593  0461 58            	sllw	x
+1594  0462 58            	sllw	x
+1595  0463 1c2808        	addw	x,#10248
+1596  0466 cd0000        	call	c_itolx
+1598  0469 be02          	ldw	x,c_lreg+2
+1599  046b 89            	pushw	x
+1600  046c be00          	ldw	x,c_lreg
+1601  046e 89            	pushw	x
+1602  046f cd0055        	call	_WIZCHIP_WRITE
+1604  0472 5b05          	addw	sp,#5
+1607  0474 7b0a          	ld	a,(OFST+0,sp)
+1608  0476 88            	push	a
+1609  0477 7b0c          	ld	a,(OFST+2,sp)
+1610  0479 97            	ld	xl,a
+1611  047a a604          	ld	a,#4
+1612  047c 42            	mul	x,a
+1613  047d 58            	sllw	x
+1614  047e 58            	sllw	x
+1615  047f 58            	sllw	x
+1616  0480 1c2908        	addw	x,#10504
+1617  0483 cd0000        	call	c_itolx
+1619  0486 be02          	ldw	x,c_lreg+2
+1620  0488 89            	pushw	x
+1621  0489 be00          	ldw	x,c_lreg
+1622  048b 89            	pushw	x
+1623  048c cd0055        	call	_WIZCHIP_WRITE
+1625  048f 5b05          	addw	sp,#5
+1626                     ; 257 }
+1627  0491               L05:
+1631  0491 5b0b          	addw	sp,#11
+1632  0493 81            	ret
+1645                     	xdef	_wiz_recv_data
+1646                     	xdef	_wiz_send_data
+1647                     	xdef	_getSn_RX_RSR
+1648                     	xdef	_getSn_TX_FSR
+1649                     	xdef	_WIZCHIP_WRITE_BUF
+1650                     	xdef	_WIZCHIP_READ_BUF
+1651                     	xdef	_WIZCHIP_WRITE
+1652                     	xdef	_WIZCHIP_READ
+1653                     	xref.b	_WIZCHIP
+1654                     	xref.b	c_lreg
+1655                     	xref.b	c_x
+1656                     	xref.b	c_y
+1675                     	xref	c_ladd
+1676                     	xref	c_rtol
+1677                     	xref	c_umul
+1678                     	xref	c_itolx
+1679                     	end

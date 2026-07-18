@@ -52,6 +52,93 @@ wiz_NetInfo netinfo=
     NETINFO_STATIC
 };
 
+/* Persisted IP address in the STM8's 128-byte Data EEPROM, addressed
+ * directly (0x4000 range) instead of via Cosmic's "@eeprom" qualifier -
+ * that pulls in Cosmic's own runtime EEPROM-write helper (libm0.sm8
+ * eeprom.o), which expects flat register symbols (_FLASH_CR2 etc.) that
+ * ST's struct-based stm8s.h here doesn't provide, and fails to link.
+ * Plain volatile pointer writes need no such helper: the DUKR unlock
+ * below is all the hardware needs to accept a write at this address.
+ * ee_magic marks "an IP has been explicitly saved"; on a factory-fresh
+ * chip this reads as erased (0x00), so the compiled-in default above is
+ * used until the user sets one via the "I..." command or the reset
+ * button writes the default via apply_default_ip()+save_ip_to_eeprom(). */
+#define EE_MAGIC       0xA5
+#define EE_MAGIC_ADDR  ((volatile uint8_t*)0x4000)
+#define EE_IP_ADDR     ((volatile uint8_t*)0x4001)
+
+void ee_unlock(void)
+{
+    FLASH->DUKR = 0xAE;
+    FLASH->DUKR = 0x56;
+    while(!(FLASH->IAPSR & FLASH_IAPSR_DUL));
+}
+
+/* Each EEPROM byte write is its own programming cycle - wait for it to
+ * finish before starting the next one, otherwise it can be lost/corrupted. */
+void ee_wait_done(void)
+{
+    while(!(FLASH->IAPSR & FLASH_IAPSR_EOP));
+}
+
+void save_ip_to_eeprom(uint8_t *ip)
+{
+    ee_unlock();
+    EE_IP_ADDR[0] = ip[0]; ee_wait_done();
+    EE_IP_ADDR[1] = ip[1]; ee_wait_done();
+    EE_IP_ADDR[2] = ip[2]; ee_wait_done();
+    EE_IP_ADDR[3] = ip[3]; ee_wait_done();
+    *EE_MAGIC_ADDR = EE_MAGIC; ee_wait_done();
+}
+
+void load_ip_from_eeprom(void)
+{
+    if(*EE_MAGIC_ADDR == EE_MAGIC)
+    {
+        netinfo.ip[0] = EE_IP_ADDR[0];
+        netinfo.ip[1] = EE_IP_ADDR[1];
+        netinfo.ip[2] = EE_IP_ADDR[2];
+        netinfo.ip[3] = EE_IP_ADDR[3];
+    }
+}
+
+void apply_default_ip(void)
+{
+    netinfo.ip[0] = 192;
+    netinfo.ip[1] = 168;
+    netinfo.ip[2] = 100;
+    netinfo.ip[3] = 111;
+}
+
+/* Parses "d.d.d.d" (1-3 decimal digits per octet) starting at s, stopping
+ * at the first char that isn't a digit or '.', or after maxlen chars.
+ * Returns 1 and fills out[4] on success, 0 if the text isn't a valid IP. */
+uint8_t parse_ip(uint8_t *s, uint8_t maxlen, uint8_t *out)
+{
+    uint8_t i, c, val = 0, oct = 0, got_digit = 0;
+
+    for(i = 0; i < maxlen; i++)
+    {
+        c = s[i];
+        if(c >= '0' && c <= '9')
+        {
+            val = (uint8_t)(val*10 + (c - '0'));
+            got_digit = 1;
+        }
+        else if(c == '.')
+        {
+            if(!got_digit || oct >= 3) return 0;
+            out[oct++] = val;
+            val = 0;
+            got_digit = 0;
+        }
+        else break;
+    }
+    if(!got_digit || oct != 3) return 0;
+    out[3] = val;
+    return 1;
+}
+
 void delay_ms(uint16_t ms)
 {
     uint16_t i,j;
@@ -181,6 +268,9 @@ void GPIO_Config(void)
     GPIO_Init(GPIOD, GPIO_PIN_3, GPIO_MODE_IN_PU_NO_IT); // DI2
     GPIO_Init(GPIOD, GPIO_PIN_4, GPIO_MODE_IN_PU_NO_IT); // DI3
     GPIO_Init(GPIOD, GPIO_PIN_7, GPIO_MODE_IN_PU_NO_IT); // DI4
+
+    /* Default-IP reset button, active low */
+    GPIO_Init(HARDRST_PORT, HARDRST_PIN, GPIO_MODE_IN_PU_NO_IT);
 }
 void main(void)
 {
@@ -197,11 +287,16 @@ void main(void)
 
     uint16_t send_timer = 0;
 
+    uint16_t rst_btn_counter = 0;
+    uint8_t  rst_btn_fired = 0;
+
     CLK_HSIPrescalerConfig(CLK_PRESCALER_HSIDIV1);
 
     SPI_Config();
     GPIO_Config();
     IWDG_Config();
+
+    load_ip_from_eeprom();
 
     W5500_Reset();
     W5500_Init();
@@ -209,6 +304,26 @@ void main(void)
     while(1)
     {
         IWDG->KR = 0xAA;   /* refresh: proves the loop is still alive */
+
+        /* Default-IP button: hold ~2-3s to avoid an accidental brush/bump
+         * resetting the configured IP. One-shot per hold via rst_btn_fired. */
+        if(GPIO_ReadInputPin(HARDRST_PORT, HARDRST_PIN) == RESET)
+        {
+            if(rst_btn_counter < 60000) rst_btn_counter++;
+            if(!rst_btn_fired && rst_btn_counter >= 250)
+            {
+                rst_btn_fired = 1;
+                apply_default_ip();
+                save_ip_to_eeprom(netinfo.ip);
+                close(SOCK_TCPS);
+                wizchip_setnetinfo(&netinfo);
+            }
+        }
+        else
+        {
+            rst_btn_counter = 0;
+            rst_btn_fired = 0;
+        }
 
         switch(getSn_SR(SOCK_TCPS))
         {
@@ -264,9 +379,27 @@ void main(void)
 
                 {
                     uint16_t idx = 0;
+                    uint8_t  ip_changed = 0;
                     while((idx + 4) <= (uint16_t)rlen)
                     {
-                        if(rxbuf[idx]=='R' && rxbuf[idx+2]==',')
+                        if(rxbuf[idx]=='I')
+                        {
+                            /* "I192.168.100.222" - set + persist a new IP */
+                            uint8_t newip[4];
+                            if(parse_ip(&rxbuf[idx+1], (uint8_t)(rlen - idx - 1), newip))
+                            {
+                                netinfo.ip[0]=newip[0];
+                                netinfo.ip[1]=newip[1];
+                                netinfo.ip[2]=newip[2];
+                                netinfo.ip[3]=newip[3];
+                                save_ip_to_eeprom(newip);
+                                close(SOCK_TCPS);
+                                wizchip_setnetinfo(&netinfo);
+                                ip_changed = 1;
+                            }
+                            idx = (uint16_t)rlen; /* command consumes the rest of this receive */
+                        }
+                        else if(rxbuf[idx]=='R' && rxbuf[idx+2]==',')
                         {
                             switch(rxbuf[idx+1])
                             {
@@ -307,6 +440,7 @@ void main(void)
                             idx += 1;   /* resync on unexpected byte instead of losing the rest */
                         }
                     }
+                    if(ip_changed) break; /* socket just got closed under us - restart clean next pass */
                 }
             }
 

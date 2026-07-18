@@ -14,1345 +14,1490 @@
   24  0016               _sock_pack_info:
   25  0016 00            	dc.b	0
   26  0017 000000000000  	ds.b	7
- 111                     ; 21 int8_t socket(uint8_t sn, uint8_t protocol, uint16_t port, uint8_t flag) {
- 113                     	switch	.text
- 114  0000               _socket:
- 116  0000 89            	pushw	x
- 117  0001 5204          	subw	sp,#4
- 118       00000004      OFST:	set	4
- 121                     ; 22     CHECK_SOCKNUM();
- 123  0003 7b05          	ld	a,(OFST+1,sp)
- 124  0005 a108          	cp	a,#8
- 125  0007 2504          	jrult	L77
- 128  0009 a6ff          	ld	a,#255
- 130  000b 200e          	jra	L22
- 131  000d               L77:
- 132                     ; 23     switch(protocol) {
- 134  000d 7b06          	ld	a,(OFST+2,sp)
- 136                     ; 33         default:
- 136                     ; 34             return SOCKERR_SOCKMODE;
- 137  000f 4a            	dec	a
- 138  0010 270c          	jreq	L31
- 139  0012 4a            	dec	a
- 140  0013 272c          	jreq	L301
- 141  0015 a002          	sub	a,#2
- 142  0017 2728          	jreq	L301
- 143  0019               L71:
- 146  0019 a6fb          	ld	a,#251
- 148  001b               L22:
- 150  001b 5b06          	addw	sp,#6
- 151  001d 81            	ret
- 152  001e               L31:
- 153                     ; 27                 getSIPR((uint8_t*)&taddr);
- 155  001e ae0004        	ldw	x,#4
- 156  0021 89            	pushw	x
- 157  0022 96            	ldw	x,sp
- 158  0023 1c0003        	addw	x,#OFST-1
- 159  0026 89            	pushw	x
- 160  0027 ae0f00        	ldw	x,#3840
- 161  002a 89            	pushw	x
- 162  002b ae0000        	ldw	x,#0
- 163  002e 89            	pushw	x
- 164  002f cd0000        	call	_WIZCHIP_READ_BUF
- 166  0032 5b08          	addw	sp,#8
- 167                     ; 28                 if(taddr == 0) return SOCKERR_SOCKINIT;
- 169  0034 96            	ldw	x,sp
- 170  0035 1c0001        	addw	x,#OFST-3
- 171  0038 cd0000        	call	c_lzmp
- 173  003b 2604          	jrne	L301
- 176  003d a6fd          	ld	a,#253
- 178  003f 20da          	jra	L22
- 179  0041               L51:
- 180                     ; 30         case Sn_MR_UDP:
- 180                     ; 31         case Sn_MR_MACRAW:
- 180                     ; 32             break;
- 182  0041               L301:
- 183                     ; 36     if((flag & 0x04) != 0) return SOCKERR_SOCKFLAG; // Invalid flag for W5500
- 185  0041 7b0b          	ld	a,(OFST+7,sp)
- 186  0043 a504          	bcp	a,#4
- 187  0045 2704          	jreq	L701
- 190  0047 a6fa          	ld	a,#250
- 192  0049 20d0          	jra	L22
- 193  004b               L701:
- 194                     ; 38     if(flag != 0) {
- 196  004b 0d0b          	tnz	(OFST+7,sp)
- 197  004d 2734          	jreq	L111
- 198                     ; 39         switch(protocol) {
- 200  004f 7b06          	ld	a,(OFST+2,sp)
- 202                     ; 51             default:
- 202                     ; 52                 break;
- 203  0051 4a            	dec	a
- 204  0052 2705          	jreq	L12
- 205  0054 4a            	dec	a
- 206  0055 270c          	jreq	L32
- 207  0057 202a          	jra	L111
- 208  0059               L12:
- 209                     ; 40             case Sn_MR_TCP:
- 209                     ; 41                 if((flag & (SF_TCP_NODELAY|SF_IO_NONBLOCK))==0) return SOCKERR_SOCKFLAG;
- 211  0059 7b0b          	ld	a,(OFST+7,sp)
- 212  005b a521          	bcp	a,#33
- 213  005d 2624          	jrne	L111
- 216  005f a6fa          	ld	a,#250
- 218  0061 20b8          	jra	L22
- 219  0063               L32:
- 220                     ; 43             case Sn_MR_UDP:
- 220                     ; 44                 if(flag & SF_IGMP_VER2) {
- 222  0063 7b0b          	ld	a,(OFST+7,sp)
- 223  0065 a520          	bcp	a,#32
- 224  0067 270a          	jreq	L121
- 225                     ; 45                     if((flag & SF_MULTI_ENABLE)==0) return SOCKERR_SOCKFLAG;
- 227  0069 7b0b          	ld	a,(OFST+7,sp)
- 228  006b a580          	bcp	a,#128
- 229  006d 2604          	jrne	L121
- 232  006f a6fa          	ld	a,#250
- 234  0071 20a8          	jra	L22
- 235  0073               L121:
- 236                     ; 47                 if(flag & SF_UNI_BLOCK) {
- 238  0073 7b0b          	ld	a,(OFST+7,sp)
- 239  0075 a510          	bcp	a,#16
- 240  0077 270a          	jreq	L111
- 241                     ; 48                     if((flag & SF_MULTI_ENABLE) == 0) return SOCKERR_SOCKFLAG;
- 243  0079 7b0b          	ld	a,(OFST+7,sp)
- 244  007b a580          	bcp	a,#128
- 245  007d 2604          	jrne	L111
- 248  007f a6fa          	ld	a,#250
- 250  0081 2098          	jra	L22
- 251  0083               L52:
- 252                     ; 51             default:
- 252                     ; 52                 break;
- 254  0083               L511:
- 255  0083               L111:
- 256                     ; 55     close(sn);
- 258  0083 7b05          	ld	a,(OFST+1,sp)
- 259  0085 cd01ae        	call	_close
- 261                     ; 56     setSn_MR(sn, (protocol | (flag & 0xF0)));
- 263  0088 7b0b          	ld	a,(OFST+7,sp)
- 264  008a a4f0          	and	a,#240
- 265  008c 1a06          	or	a,(OFST+2,sp)
- 266  008e 88            	push	a
- 267  008f 7b06          	ld	a,(OFST+2,sp)
- 268  0091 97            	ld	xl,a
- 269  0092 a604          	ld	a,#4
- 270  0094 42            	mul	x,a
- 271  0095 58            	sllw	x
- 272  0096 58            	sllw	x
- 273  0097 58            	sllw	x
- 274  0098 1c0008        	addw	x,#8
- 275  009b cd0000        	call	c_itolx
- 277  009e be02          	ldw	x,c_lreg+2
- 278  00a0 89            	pushw	x
- 279  00a1 be00          	ldw	x,c_lreg
- 280  00a3 89            	pushw	x
- 281  00a4 cd0000        	call	_WIZCHIP_WRITE
- 283  00a7 5b05          	addw	sp,#5
- 284                     ; 57     if(!port) {
- 286  00a9 1e09          	ldw	x,(OFST+5,sp)
- 287  00ab 2618          	jrne	L131
- 288                     ; 58         port = sock_any_port++;
- 290  00ad be00          	ldw	x,L3_sock_any_port
- 291  00af 1c0001        	addw	x,#1
- 292  00b2 bf00          	ldw	L3_sock_any_port,x
- 293  00b4 1d0001        	subw	x,#1
- 294  00b7 1f09          	ldw	(OFST+5,sp),x
- 295                     ; 59         if(sock_any_port == 0xFFF0) sock_any_port = SOCK_ANY_PORT_NUM;
- 297  00b9 be00          	ldw	x,L3_sock_any_port
- 298  00bb a3fff0        	cpw	x,#65520
- 299  00be 2605          	jrne	L131
- 302  00c0 aec000        	ldw	x,#49152
- 303  00c3 bf00          	ldw	L3_sock_any_port,x
- 304  00c5               L131:
- 305                     ; 61     setSn_PORT(sn, port);
- 307  00c5 7b09          	ld	a,(OFST+5,sp)
- 308  00c7 88            	push	a
- 309  00c8 7b06          	ld	a,(OFST+2,sp)
- 310  00ca 97            	ld	xl,a
- 311  00cb a604          	ld	a,#4
- 312  00cd 42            	mul	x,a
- 313  00ce 58            	sllw	x
- 314  00cf 58            	sllw	x
- 315  00d0 58            	sllw	x
- 316  00d1 1c0408        	addw	x,#1032
- 317  00d4 cd0000        	call	c_itolx
- 319  00d7 be02          	ldw	x,c_lreg+2
- 320  00d9 89            	pushw	x
- 321  00da be00          	ldw	x,c_lreg
- 322  00dc 89            	pushw	x
- 323  00dd cd0000        	call	_WIZCHIP_WRITE
- 325  00e0 5b05          	addw	sp,#5
- 328  00e2 7b0a          	ld	a,(OFST+6,sp)
- 329  00e4 88            	push	a
- 330  00e5 7b06          	ld	a,(OFST+2,sp)
- 331  00e7 97            	ld	xl,a
- 332  00e8 a604          	ld	a,#4
- 333  00ea 42            	mul	x,a
- 334  00eb 58            	sllw	x
- 335  00ec 58            	sllw	x
- 336  00ed 58            	sllw	x
- 337  00ee 1c0508        	addw	x,#1288
- 338  00f1 cd0000        	call	c_itolx
- 340  00f4 be02          	ldw	x,c_lreg+2
- 341  00f6 89            	pushw	x
- 342  00f7 be00          	ldw	x,c_lreg
- 343  00f9 89            	pushw	x
- 344  00fa cd0000        	call	_WIZCHIP_WRITE
- 346  00fd 5b05          	addw	sp,#5
- 347                     ; 62     setSn_CR(sn, Sn_CR_OPEN);
- 350  00ff 4b01          	push	#1
- 351  0101 7b06          	ld	a,(OFST+2,sp)
- 352  0103 97            	ld	xl,a
- 353  0104 a604          	ld	a,#4
- 354  0106 42            	mul	x,a
- 355  0107 58            	sllw	x
- 356  0108 58            	sllw	x
- 357  0109 58            	sllw	x
- 358  010a 1c0108        	addw	x,#264
- 359  010d cd0000        	call	c_itolx
- 361  0110 be02          	ldw	x,c_lreg+2
- 362  0112 89            	pushw	x
- 363  0113 be00          	ldw	x,c_lreg
- 364  0115 89            	pushw	x
- 365  0116 cd0000        	call	_WIZCHIP_WRITE
- 367  0119 5b05          	addw	sp,#5
- 369  011b               L731:
- 370                     ; 63     while(getSn_CR(sn));
- 372  011b 7b05          	ld	a,(OFST+1,sp)
- 373  011d 97            	ld	xl,a
- 374  011e a604          	ld	a,#4
- 375  0120 42            	mul	x,a
- 376  0121 58            	sllw	x
- 377  0122 58            	sllw	x
- 378  0123 58            	sllw	x
- 379  0124 1c0108        	addw	x,#264
- 380  0127 cd0000        	call	c_itolx
- 382  012a be02          	ldw	x,c_lreg+2
- 383  012c 89            	pushw	x
- 384  012d be00          	ldw	x,c_lreg
- 385  012f 89            	pushw	x
- 386  0130 cd0000        	call	_WIZCHIP_READ
- 388  0133 5b04          	addw	sp,#4
- 389  0135 4d            	tnz	a
- 390  0136 26e3          	jrne	L731
- 391                     ; 64     sock_io_mode &= ~(1 << sn);
- 393  0138 ae0001        	ldw	x,#1
- 394  013b 7b05          	ld	a,(OFST+1,sp)
- 395  013d 4d            	tnz	a
- 396  013e 2704          	jreq	L6
- 397  0140               L01:
- 398  0140 58            	sllw	x
- 399  0141 4a            	dec	a
- 400  0142 26fc          	jrne	L01
- 401  0144               L6:
- 402  0144 53            	cplw	x
- 403  0145 01            	rrwa	x,a
- 404  0146 b403          	and	a,L5_sock_io_mode+1
- 405  0148 01            	rrwa	x,a
- 406  0149 b402          	and	a,L5_sock_io_mode
- 407  014b 01            	rrwa	x,a
- 408  014c bf02          	ldw	L5_sock_io_mode,x
- 409                     ; 65     sock_io_mode |= ((flag & SF_IO_NONBLOCK) << sn);
- 411  014e 7b0b          	ld	a,(OFST+7,sp)
- 412  0150 a401          	and	a,#1
- 413  0152 5f            	clrw	x
- 414  0153 97            	ld	xl,a
- 415  0154 7b05          	ld	a,(OFST+1,sp)
- 416  0156 4d            	tnz	a
- 417  0157 2704          	jreq	L21
- 418  0159               L41:
- 419  0159 58            	sllw	x
- 420  015a 4a            	dec	a
- 421  015b 26fc          	jrne	L41
- 422  015d               L21:
- 423  015d 01            	rrwa	x,a
- 424  015e ba03          	or	a,L5_sock_io_mode+1
- 425  0160 01            	rrwa	x,a
- 426  0161 ba02          	or	a,L5_sock_io_mode
- 427  0163 01            	rrwa	x,a
- 428  0164 bf02          	ldw	L5_sock_io_mode,x
- 429                     ; 66     sock_is_sending &= ~(1 << sn);
- 431  0166 ae0001        	ldw	x,#1
- 432  0169 7b05          	ld	a,(OFST+1,sp)
- 433  016b 4d            	tnz	a
- 434  016c 2704          	jreq	L61
- 435  016e               L02:
- 436  016e 58            	sllw	x
- 437  016f 4a            	dec	a
- 438  0170 26fc          	jrne	L02
- 439  0172               L61:
- 440  0172 53            	cplw	x
- 441  0173 01            	rrwa	x,a
- 442  0174 b405          	and	a,L7_sock_is_sending+1
- 443  0176 01            	rrwa	x,a
- 444  0177 b404          	and	a,L7_sock_is_sending
- 445  0179 01            	rrwa	x,a
- 446  017a bf04          	ldw	L7_sock_is_sending,x
- 447                     ; 67     sock_remained_size[sn] = 0;
- 449  017c 7b05          	ld	a,(OFST+1,sp)
- 450  017e 5f            	clrw	x
- 451  017f 97            	ld	xl,a
- 452  0180 58            	sllw	x
- 453  0181 905f          	clrw	y
- 454  0183 ef06          	ldw	(L11_sock_remained_size,x),y
- 455                     ; 68     sock_pack_info[sn] = 0;
- 457  0185 7b05          	ld	a,(OFST+1,sp)
- 458  0187 5f            	clrw	x
- 459  0188 97            	ld	xl,a
- 460  0189 6f16          	clr	(_sock_pack_info,x)
- 462  018b               L741:
- 463                     ; 69     while(getSn_SR(sn) == SOCK_CLOSED);
- 465  018b 7b05          	ld	a,(OFST+1,sp)
- 466  018d 97            	ld	xl,a
- 467  018e a604          	ld	a,#4
- 468  0190 42            	mul	x,a
- 469  0191 58            	sllw	x
- 470  0192 58            	sllw	x
- 471  0193 58            	sllw	x
- 472  0194 1c0308        	addw	x,#776
- 473  0197 cd0000        	call	c_itolx
- 475  019a be02          	ldw	x,c_lreg+2
- 476  019c 89            	pushw	x
- 477  019d be00          	ldw	x,c_lreg
- 478  019f 89            	pushw	x
- 479  01a0 cd0000        	call	_WIZCHIP_READ
- 481  01a3 5b04          	addw	sp,#4
- 482  01a5 4d            	tnz	a
- 483  01a6 27e3          	jreq	L741
- 484                     ; 70     return (int8_t)sn;
- 486  01a8 7b05          	ld	a,(OFST+1,sp)
- 488  01aa ac1b001b      	jpf	L22
- 528                     ; 73 int8_t close(uint8_t sn) {
- 529                     	switch	.text
- 530  01ae               _close:
- 532  01ae 88            	push	a
- 533       00000000      OFST:	set	0
- 536                     ; 74     CHECK_SOCKNUM();
- 538  01af 7b01          	ld	a,(OFST+1,sp)
- 539  01b1 a108          	cp	a,#8
- 540  01b3 2505          	jrult	L571
- 543  01b5 a6ff          	ld	a,#255
- 546  01b7 5b01          	addw	sp,#1
- 547  01b9 81            	ret
- 548  01ba               L571:
- 549                     ; 75     setSn_CR(sn, Sn_CR_CLOSE);
- 551  01ba 4b10          	push	#16
- 552  01bc 7b02          	ld	a,(OFST+2,sp)
- 553  01be 97            	ld	xl,a
- 554  01bf a604          	ld	a,#4
- 555  01c1 42            	mul	x,a
- 556  01c2 58            	sllw	x
- 557  01c3 58            	sllw	x
- 558  01c4 58            	sllw	x
- 559  01c5 1c0108        	addw	x,#264
- 560  01c8 cd0000        	call	c_itolx
- 562  01cb be02          	ldw	x,c_lreg+2
- 563  01cd 89            	pushw	x
- 564  01ce be00          	ldw	x,c_lreg
- 565  01d0 89            	pushw	x
- 566  01d1 cd0000        	call	_WIZCHIP_WRITE
- 568  01d4 5b05          	addw	sp,#5
- 570  01d6               L102:
- 571                     ; 76     while(getSn_CR(sn));
- 573  01d6 7b01          	ld	a,(OFST+1,sp)
- 574  01d8 97            	ld	xl,a
- 575  01d9 a604          	ld	a,#4
- 576  01db 42            	mul	x,a
- 577  01dc 58            	sllw	x
- 578  01dd 58            	sllw	x
- 579  01de 58            	sllw	x
- 580  01df 1c0108        	addw	x,#264
- 581  01e2 cd0000        	call	c_itolx
- 583  01e5 be02          	ldw	x,c_lreg+2
- 584  01e7 89            	pushw	x
- 585  01e8 be00          	ldw	x,c_lreg
- 586  01ea 89            	pushw	x
- 587  01eb cd0000        	call	_WIZCHIP_READ
- 589  01ee 5b04          	addw	sp,#4
- 590  01f0 4d            	tnz	a
- 591  01f1 26e3          	jrne	L102
- 592                     ; 77     setSn_IR(sn, 0xFF);
- 594  01f3 4b1f          	push	#31
- 595  01f5 7b02          	ld	a,(OFST+2,sp)
- 596  01f7 97            	ld	xl,a
- 597  01f8 a604          	ld	a,#4
- 598  01fa 42            	mul	x,a
- 599  01fb 58            	sllw	x
- 600  01fc 58            	sllw	x
- 601  01fd 58            	sllw	x
- 602  01fe 1c0208        	addw	x,#520
- 603  0201 cd0000        	call	c_itolx
- 605  0204 be02          	ldw	x,c_lreg+2
- 606  0206 89            	pushw	x
- 607  0207 be00          	ldw	x,c_lreg
- 608  0209 89            	pushw	x
- 609  020a cd0000        	call	_WIZCHIP_WRITE
- 611  020d 5b05          	addw	sp,#5
- 612                     ; 78     sock_io_mode &= ~(1 << sn);
- 614  020f ae0001        	ldw	x,#1
- 615  0212 7b01          	ld	a,(OFST+1,sp)
- 616  0214 4d            	tnz	a
- 617  0215 2704          	jreq	L62
- 618  0217               L03:
- 619  0217 58            	sllw	x
- 620  0218 4a            	dec	a
- 621  0219 26fc          	jrne	L03
- 622  021b               L62:
- 623  021b 53            	cplw	x
- 624  021c 01            	rrwa	x,a
- 625  021d b403          	and	a,L5_sock_io_mode+1
- 626  021f 01            	rrwa	x,a
- 627  0220 b402          	and	a,L5_sock_io_mode
- 628  0222 01            	rrwa	x,a
- 629  0223 bf02          	ldw	L5_sock_io_mode,x
- 630                     ; 79     sock_is_sending &= ~(1 << sn);
- 632  0225 ae0001        	ldw	x,#1
- 633  0228 7b01          	ld	a,(OFST+1,sp)
- 634  022a 4d            	tnz	a
- 635  022b 2704          	jreq	L23
- 636  022d               L43:
- 637  022d 58            	sllw	x
- 638  022e 4a            	dec	a
- 639  022f 26fc          	jrne	L43
- 640  0231               L23:
- 641  0231 53            	cplw	x
- 642  0232 01            	rrwa	x,a
- 643  0233 b405          	and	a,L7_sock_is_sending+1
- 644  0235 01            	rrwa	x,a
- 645  0236 b404          	and	a,L7_sock_is_sending
- 646  0238 01            	rrwa	x,a
- 647  0239 bf04          	ldw	L7_sock_is_sending,x
- 648                     ; 80     sock_remained_size[sn] = 0;
- 650  023b 7b01          	ld	a,(OFST+1,sp)
- 651  023d 5f            	clrw	x
- 652  023e 97            	ld	xl,a
- 653  023f 58            	sllw	x
- 654  0240 905f          	clrw	y
- 655  0242 ef06          	ldw	(L11_sock_remained_size,x),y
- 656                     ; 81     sock_pack_info[sn] = 0;
- 658  0244 7b01          	ld	a,(OFST+1,sp)
- 659  0246 5f            	clrw	x
- 660  0247 97            	ld	xl,a
- 661  0248 6f16          	clr	(_sock_pack_info,x)
- 663  024a               L112:
- 664                     ; 82     while(getSn_SR(sn) != SOCK_CLOSED);
- 666  024a 7b01          	ld	a,(OFST+1,sp)
- 667  024c 97            	ld	xl,a
- 668  024d a604          	ld	a,#4
- 669  024f 42            	mul	x,a
- 670  0250 58            	sllw	x
- 671  0251 58            	sllw	x
- 672  0252 58            	sllw	x
- 673  0253 1c0308        	addw	x,#776
- 674  0256 cd0000        	call	c_itolx
- 676  0259 be02          	ldw	x,c_lreg+2
- 677  025b 89            	pushw	x
- 678  025c be00          	ldw	x,c_lreg
- 679  025e 89            	pushw	x
- 680  025f cd0000        	call	_WIZCHIP_READ
- 682  0262 5b04          	addw	sp,#4
- 683  0264 4d            	tnz	a
- 684  0265 26e3          	jrne	L112
- 685                     ; 83     return SOCK_OK;
- 687  0267 a601          	ld	a,#1
- 690  0269 5b01          	addw	sp,#1
- 691  026b 81            	ret
- 728                     ; 86 int8_t listen(uint8_t sn) {
- 729                     	switch	.text
- 730  026c               _listen:
- 732  026c 88            	push	a
- 733       00000000      OFST:	set	0
- 736                     ; 87     CHECK_SOCKNUM();
- 738  026d 7b01          	ld	a,(OFST+1,sp)
- 739  026f a108          	cp	a,#8
- 740  0271 2505          	jrult	L142
- 743  0273 a6ff          	ld	a,#255
- 746  0275 5b01          	addw	sp,#1
- 747  0277 81            	ret
- 748  0278               L142:
- 749                     ; 88     CHECK_SOCKMODE(Sn_MR_TCP);
- 751  0278 7b01          	ld	a,(OFST+1,sp)
- 752  027a 97            	ld	xl,a
- 753  027b a604          	ld	a,#4
- 754  027d 42            	mul	x,a
- 755  027e 58            	sllw	x
- 756  027f 58            	sllw	x
- 757  0280 58            	sllw	x
- 758  0281 1c0008        	addw	x,#8
- 759  0284 cd0000        	call	c_itolx
- 761  0287 be02          	ldw	x,c_lreg+2
- 762  0289 89            	pushw	x
- 763  028a be00          	ldw	x,c_lreg
- 764  028c 89            	pushw	x
- 765  028d cd0000        	call	_WIZCHIP_READ
- 767  0290 5b04          	addw	sp,#4
- 768  0292 a40f          	and	a,#15
- 769  0294 a101          	cp	a,#1
- 770  0296 2705          	jreq	L742
- 773  0298 a6fb          	ld	a,#251
- 776  029a 5b01          	addw	sp,#1
- 777  029c 81            	ret
- 778  029d               L742:
- 779                     ; 89     CHECK_SOCKINIT();
- 781  029d 7b01          	ld	a,(OFST+1,sp)
- 782  029f 97            	ld	xl,a
- 783  02a0 a604          	ld	a,#4
- 784  02a2 42            	mul	x,a
- 785  02a3 58            	sllw	x
- 786  02a4 58            	sllw	x
- 787  02a5 58            	sllw	x
- 788  02a6 1c0308        	addw	x,#776
- 789  02a9 cd0000        	call	c_itolx
- 791  02ac be02          	ldw	x,c_lreg+2
- 792  02ae 89            	pushw	x
- 793  02af be00          	ldw	x,c_lreg
- 794  02b1 89            	pushw	x
- 795  02b2 cd0000        	call	_WIZCHIP_READ
- 797  02b5 5b04          	addw	sp,#4
- 798  02b7 a113          	cp	a,#19
- 799  02b9 2705          	jreq	L352
- 802  02bb a6fd          	ld	a,#253
- 805  02bd 5b01          	addw	sp,#1
- 806  02bf 81            	ret
- 807  02c0               L352:
- 808                     ; 90     setSn_CR(sn, Sn_CR_LISTEN);
- 810  02c0 4b02          	push	#2
- 811  02c2 7b02          	ld	a,(OFST+2,sp)
- 812  02c4 97            	ld	xl,a
- 813  02c5 a604          	ld	a,#4
- 814  02c7 42            	mul	x,a
- 815  02c8 58            	sllw	x
- 816  02c9 58            	sllw	x
- 817  02ca 58            	sllw	x
- 818  02cb 1c0108        	addw	x,#264
- 819  02ce cd0000        	call	c_itolx
- 821  02d1 be02          	ldw	x,c_lreg+2
- 822  02d3 89            	pushw	x
- 823  02d4 be00          	ldw	x,c_lreg
- 824  02d6 89            	pushw	x
- 825  02d7 cd0000        	call	_WIZCHIP_WRITE
- 827  02da 5b05          	addw	sp,#5
- 829  02dc               L752:
- 830                     ; 91     while(getSn_CR(sn));
- 832  02dc 7b01          	ld	a,(OFST+1,sp)
- 833  02de 97            	ld	xl,a
- 834  02df a604          	ld	a,#4
- 835  02e1 42            	mul	x,a
- 836  02e2 58            	sllw	x
- 837  02e3 58            	sllw	x
- 838  02e4 58            	sllw	x
- 839  02e5 1c0108        	addw	x,#264
- 840  02e8 cd0000        	call	c_itolx
- 842  02eb be02          	ldw	x,c_lreg+2
- 843  02ed 89            	pushw	x
- 844  02ee be00          	ldw	x,c_lreg
- 845  02f0 89            	pushw	x
- 846  02f1 cd0000        	call	_WIZCHIP_READ
- 848  02f4 5b04          	addw	sp,#4
- 849  02f6 4d            	tnz	a
- 850  02f7 26e3          	jrne	L752
- 852  02f9 200a          	jra	L562
- 853  02fb               L362:
- 854                     ; 93         close(sn);
- 856  02fb 7b01          	ld	a,(OFST+1,sp)
- 857  02fd cd01ae        	call	_close
- 859                     ; 94         return SOCKERR_SOCKCLOSED;
- 861  0300 a6fc          	ld	a,#252
- 864  0302 5b01          	addw	sp,#1
- 865  0304 81            	ret
- 866  0305               L562:
- 867                     ; 92     while(getSn_SR(sn) != SOCK_LISTEN) {
- 869  0305 7b01          	ld	a,(OFST+1,sp)
- 870  0307 97            	ld	xl,a
- 871  0308 a604          	ld	a,#4
- 872  030a 42            	mul	x,a
- 873  030b 58            	sllw	x
- 874  030c 58            	sllw	x
- 875  030d 58            	sllw	x
- 876  030e 1c0308        	addw	x,#776
- 877  0311 cd0000        	call	c_itolx
- 879  0314 be02          	ldw	x,c_lreg+2
- 880  0316 89            	pushw	x
- 881  0317 be00          	ldw	x,c_lreg
- 882  0319 89            	pushw	x
- 883  031a cd0000        	call	_WIZCHIP_READ
- 885  031d 5b04          	addw	sp,#4
- 886  031f a114          	cp	a,#20
- 887  0321 26d8          	jrne	L362
- 888                     ; 96     return SOCK_OK;
- 890  0323 a601          	ld	a,#1
- 893  0325 5b01          	addw	sp,#1
- 894  0327 81            	ret
- 933                     ; 100 int8_t disconnect(uint8_t sn)
- 933                     ; 101 {
- 934                     	switch	.text
- 935  0328               _disconnect:
- 937  0328 88            	push	a
- 938       00000000      OFST:	set	0
- 941                     ; 102    CHECK_SOCKNUM();
- 943  0329 7b01          	ld	a,(OFST+1,sp)
- 944  032b a108          	cp	a,#8
- 945  032d 2505          	jrult	L513
- 948  032f a6ff          	ld	a,#255
- 951  0331 5b01          	addw	sp,#1
- 952  0333 81            	ret
- 953  0334               L513:
- 954                     ; 103    CHECK_SOCKMODE(Sn_MR_TCP);
- 956  0334 7b01          	ld	a,(OFST+1,sp)
- 957  0336 97            	ld	xl,a
- 958  0337 a604          	ld	a,#4
- 959  0339 42            	mul	x,a
- 960  033a 58            	sllw	x
- 961  033b 58            	sllw	x
- 962  033c 58            	sllw	x
- 963  033d 1c0008        	addw	x,#8
- 964  0340 cd0000        	call	c_itolx
- 966  0343 be02          	ldw	x,c_lreg+2
- 967  0345 89            	pushw	x
- 968  0346 be00          	ldw	x,c_lreg
- 969  0348 89            	pushw	x
- 970  0349 cd0000        	call	_WIZCHIP_READ
- 972  034c 5b04          	addw	sp,#4
- 973  034e a40f          	and	a,#15
- 974  0350 a101          	cp	a,#1
- 975  0352 2705          	jreq	L123
- 978  0354 a6fb          	ld	a,#251
- 981  0356 5b01          	addw	sp,#1
- 982  0358 81            	ret
- 983  0359               L123:
- 984                     ; 104 	setSn_CR(sn,Sn_CR_DISCON);
- 986  0359 4b08          	push	#8
- 987  035b 7b02          	ld	a,(OFST+2,sp)
- 988  035d 97            	ld	xl,a
- 989  035e a604          	ld	a,#4
- 990  0360 42            	mul	x,a
- 991  0361 58            	sllw	x
- 992  0362 58            	sllw	x
- 993  0363 58            	sllw	x
- 994  0364 1c0108        	addw	x,#264
- 995  0367 cd0000        	call	c_itolx
- 997  036a be02          	ldw	x,c_lreg+2
- 998  036c 89            	pushw	x
- 999  036d be00          	ldw	x,c_lreg
-1000  036f 89            	pushw	x
-1001  0370 cd0000        	call	_WIZCHIP_WRITE
-1003  0373 5b05          	addw	sp,#5
-1005  0375               L523:
-1006                     ; 106 	while(getSn_CR(sn));
-1008  0375 7b01          	ld	a,(OFST+1,sp)
-1009  0377 97            	ld	xl,a
-1010  0378 a604          	ld	a,#4
-1011  037a 42            	mul	x,a
-1012  037b 58            	sllw	x
-1013  037c 58            	sllw	x
-1014  037d 58            	sllw	x
-1015  037e 1c0108        	addw	x,#264
-1016  0381 cd0000        	call	c_itolx
-1018  0384 be02          	ldw	x,c_lreg+2
-1019  0386 89            	pushw	x
-1020  0387 be00          	ldw	x,c_lreg
-1021  0389 89            	pushw	x
-1022  038a cd0000        	call	_WIZCHIP_READ
-1024  038d 5b04          	addw	sp,#4
-1025  038f 4d            	tnz	a
-1026  0390 26e3          	jrne	L523
-1027                     ; 107 	sock_is_sending &= ~(1<<sn);
-1029  0392 ae0001        	ldw	x,#1
-1030  0395 7b01          	ld	a,(OFST+1,sp)
-1031  0397 4d            	tnz	a
-1032  0398 2704          	jreq	L24
-1033  039a               L44:
-1034  039a 58            	sllw	x
-1035  039b 4a            	dec	a
-1036  039c 26fc          	jrne	L44
-1037  039e               L24:
-1038  039e 53            	cplw	x
-1039  039f 01            	rrwa	x,a
-1040  03a0 b405          	and	a,L7_sock_is_sending+1
-1041  03a2 01            	rrwa	x,a
-1042  03a3 b404          	and	a,L7_sock_is_sending
-1043  03a5 01            	rrwa	x,a
-1044  03a6 bf04          	ldw	L7_sock_is_sending,x
-1045                     ; 108    if(sock_io_mode & (1<<sn)) return SOCK_BUSY;
-1047  03a8 ae0001        	ldw	x,#1
-1048  03ab 7b01          	ld	a,(OFST+1,sp)
-1049  03ad 4d            	tnz	a
-1050  03ae 2704          	jreq	L64
-1051  03b0               L05:
-1052  03b0 58            	sllw	x
-1053  03b1 4a            	dec	a
-1054  03b2 26fc          	jrne	L05
-1055  03b4               L64:
-1056  03b4 01            	rrwa	x,a
-1057  03b5 b403          	and	a,L5_sock_io_mode+1
-1058  03b7 01            	rrwa	x,a
-1059  03b8 b402          	and	a,L5_sock_io_mode
-1060  03ba 01            	rrwa	x,a
-1061  03bb a30000        	cpw	x,#0
-1062  03be 272e          	jreq	L533
-1065  03c0 4f            	clr	a
-1068  03c1 5b01          	addw	sp,#1
-1069  03c3 81            	ret
-1070  03c4               L333:
-1071                     ; 111 	   if(getSn_IR(sn) & Sn_IR_TIMEOUT)
-1073  03c4 7b01          	ld	a,(OFST+1,sp)
-1074  03c6 97            	ld	xl,a
-1075  03c7 a604          	ld	a,#4
-1076  03c9 42            	mul	x,a
-1077  03ca 58            	sllw	x
-1078  03cb 58            	sllw	x
-1079  03cc 58            	sllw	x
-1080  03cd 1c0208        	addw	x,#520
-1081  03d0 cd0000        	call	c_itolx
-1083  03d3 be02          	ldw	x,c_lreg+2
-1084  03d5 89            	pushw	x
-1085  03d6 be00          	ldw	x,c_lreg
-1086  03d8 89            	pushw	x
-1087  03d9 cd0000        	call	_WIZCHIP_READ
-1089  03dc 5b04          	addw	sp,#4
-1090  03de a41f          	and	a,#31
-1091  03e0 a508          	bcp	a,#8
-1092  03e2 270a          	jreq	L533
-1093                     ; 113 	      close(sn);
-1095  03e4 7b01          	ld	a,(OFST+1,sp)
-1096  03e6 cd01ae        	call	_close
-1098                     ; 114 	      return SOCKERR_TIMEOUT;
-1100  03e9 a6f3          	ld	a,#243
-1103  03eb 5b01          	addw	sp,#1
-1104  03ed 81            	ret
-1105  03ee               L533:
-1106                     ; 109 	while(getSn_SR(sn) != SOCK_CLOSED)
-1108  03ee 7b01          	ld	a,(OFST+1,sp)
-1109  03f0 97            	ld	xl,a
-1110  03f1 a604          	ld	a,#4
-1111  03f3 42            	mul	x,a
-1112  03f4 58            	sllw	x
-1113  03f5 58            	sllw	x
-1114  03f6 58            	sllw	x
-1115  03f7 1c0308        	addw	x,#776
-1116  03fa cd0000        	call	c_itolx
-1118  03fd be02          	ldw	x,c_lreg+2
-1119  03ff 89            	pushw	x
-1120  0400 be00          	ldw	x,c_lreg
-1121  0402 89            	pushw	x
-1122  0403 cd0000        	call	_WIZCHIP_READ
-1124  0406 5b04          	addw	sp,#4
-1125  0408 4d            	tnz	a
-1126  0409 26b9          	jrne	L333
-1127                     ; 117 	return SOCK_OK;
-1129  040b a601          	ld	a,#1
-1132  040d 5b01          	addw	sp,#1
-1133  040f 81            	ret
-1211                     ; 120 int32_t send(uint8_t sn, uint8_t * buf, uint16_t len)
-1211                     ; 121 {
-1212                     	switch	.text
-1213  0410               _send:
-1215  0410 88            	push	a
-1216  0411 5203          	subw	sp,#3
-1217       00000003      OFST:	set	3
-1220                     ; 122    uint8_t tmp=0;
-1222                     ; 123    uint16_t freesize=0;
-1224                     ; 125    CHECK_SOCKNUM();
-1226  0413 7b04          	ld	a,(OFST+1,sp)
-1227  0415 a108          	cp	a,#8
-1228  0417 250c          	jrult	L704
-1231  0419 aeffff        	ldw	x,#65535
-1232  041c bf02          	ldw	c_lreg+2,x
-1233  041e aeffff        	ldw	x,#-1
-1234  0421 bf00          	ldw	c_lreg,x
-1236  0423 202a          	jra	L47
-1237  0425               L704:
-1238                     ; 126    CHECK_SOCKMODE(Sn_MR_TCP);
-1240  0425 7b04          	ld	a,(OFST+1,sp)
-1241  0427 97            	ld	xl,a
-1242  0428 a604          	ld	a,#4
-1243  042a 42            	mul	x,a
-1244  042b 58            	sllw	x
-1245  042c 58            	sllw	x
-1246  042d 58            	sllw	x
-1247  042e 1c0008        	addw	x,#8
-1248  0431 cd0000        	call	c_itolx
-1250  0434 be02          	ldw	x,c_lreg+2
-1251  0436 89            	pushw	x
-1252  0437 be00          	ldw	x,c_lreg
-1253  0439 89            	pushw	x
-1254  043a cd0000        	call	_WIZCHIP_READ
-1256  043d 5b04          	addw	sp,#4
-1257  043f a40f          	and	a,#15
-1258  0441 a101          	cp	a,#1
-1259  0443 270d          	jreq	L514
-1262  0445 aefffb        	ldw	x,#65531
-1263  0448 bf02          	ldw	c_lreg+2,x
-1264  044a aeffff        	ldw	x,#-1
-1265  044d bf00          	ldw	c_lreg,x
-1267  044f               L47:
-1269  044f 5b04          	addw	sp,#4
-1270  0451 81            	ret
-1271  0452               L514:
-1272                     ; 127    CHECK_SOCKDATA();
-1274  0452 1e09          	ldw	x,(OFST+6,sp)
-1275  0454 260c          	jrne	L124
-1278  0456 aefff2        	ldw	x,#65522
-1279  0459 bf02          	ldw	c_lreg+2,x
-1280  045b aeffff        	ldw	x,#-1
-1281  045e bf00          	ldw	c_lreg,x
-1283  0460 20ed          	jra	L47
-1284  0462               L124:
-1285                     ; 128    tmp = getSn_SR(sn);
-1287  0462 7b04          	ld	a,(OFST+1,sp)
-1288  0464 97            	ld	xl,a
-1289  0465 a604          	ld	a,#4
-1290  0467 42            	mul	x,a
-1291  0468 58            	sllw	x
-1292  0469 58            	sllw	x
-1293  046a 58            	sllw	x
-1294  046b 1c0308        	addw	x,#776
-1295  046e cd0000        	call	c_itolx
-1297  0471 be02          	ldw	x,c_lreg+2
-1298  0473 89            	pushw	x
-1299  0474 be00          	ldw	x,c_lreg
-1300  0476 89            	pushw	x
-1301  0477 cd0000        	call	_WIZCHIP_READ
-1303  047a 5b04          	addw	sp,#4
-1304  047c 6b03          	ld	(OFST+0,sp),a
-1306                     ; 129    if(tmp != SOCK_ESTABLISHED && tmp != SOCK_CLOSE_WAIT) return SOCKERR_SOCKSTATUS;
-1308  047e 7b03          	ld	a,(OFST+0,sp)
-1309  0480 a117          	cp	a,#23
-1310  0482 2712          	jreq	L324
-1312  0484 7b03          	ld	a,(OFST+0,sp)
-1313  0486 a11c          	cp	a,#28
-1314  0488 270c          	jreq	L324
-1317  048a aefff9        	ldw	x,#65529
-1318  048d bf02          	ldw	c_lreg+2,x
-1319  048f aeffff        	ldw	x,#-1
-1320  0492 bf00          	ldw	c_lreg,x
-1322  0494 20b9          	jra	L47
-1323  0496               L324:
-1324                     ; 130    if( sock_is_sending & (1<<sn) )
-1326  0496 ae0001        	ldw	x,#1
-1327  0499 7b04          	ld	a,(OFST+1,sp)
-1328  049b 4d            	tnz	a
-1329  049c 2704          	jreq	L45
-1330  049e               L65:
-1331  049e 58            	sllw	x
-1332  049f 4a            	dec	a
-1333  04a0 26fc          	jrne	L65
-1334  04a2               L45:
-1335  04a2 01            	rrwa	x,a
-1336  04a3 b405          	and	a,L7_sock_is_sending+1
-1337  04a5 01            	rrwa	x,a
-1338  04a6 b404          	and	a,L7_sock_is_sending
-1339  04a8 01            	rrwa	x,a
-1340  04a9 a30000        	cpw	x,#0
-1341  04ac 2603          	jrne	L67
-1342  04ae cc0530        	jp	L524
-1343  04b1               L67:
-1344                     ; 132       tmp = getSn_IR(sn);
-1346  04b1 7b04          	ld	a,(OFST+1,sp)
-1347  04b3 97            	ld	xl,a
-1348  04b4 a604          	ld	a,#4
-1349  04b6 42            	mul	x,a
-1350  04b7 58            	sllw	x
-1351  04b8 58            	sllw	x
-1352  04b9 58            	sllw	x
-1353  04ba 1c0208        	addw	x,#520
-1354  04bd cd0000        	call	c_itolx
-1356  04c0 be02          	ldw	x,c_lreg+2
-1357  04c2 89            	pushw	x
-1358  04c3 be00          	ldw	x,c_lreg
-1359  04c5 89            	pushw	x
-1360  04c6 cd0000        	call	_WIZCHIP_READ
-1362  04c9 5b04          	addw	sp,#4
-1363  04cb a41f          	and	a,#31
-1364  04cd 6b03          	ld	(OFST+0,sp),a
-1366                     ; 133       if(tmp & Sn_IR_SENDOK)
-1368  04cf 7b03          	ld	a,(OFST+0,sp)
-1369  04d1 a510          	bcp	a,#16
-1370  04d3 2734          	jreq	L724
-1371                     ; 135          setSn_IR(sn, Sn_IR_SENDOK);
-1373  04d5 4b10          	push	#16
-1374  04d7 7b05          	ld	a,(OFST+2,sp)
-1375  04d9 97            	ld	xl,a
-1376  04da a604          	ld	a,#4
-1377  04dc 42            	mul	x,a
-1378  04dd 58            	sllw	x
-1379  04de 58            	sllw	x
-1380  04df 58            	sllw	x
-1381  04e0 1c0208        	addw	x,#520
-1382  04e3 cd0000        	call	c_itolx
-1384  04e6 be02          	ldw	x,c_lreg+2
-1385  04e8 89            	pushw	x
-1386  04e9 be00          	ldw	x,c_lreg
-1387  04eb 89            	pushw	x
-1388  04ec cd0000        	call	_WIZCHIP_WRITE
-1390  04ef 5b05          	addw	sp,#5
-1391                     ; 138          sock_is_sending &= ~(1<<sn);         
-1393  04f1 ae0001        	ldw	x,#1
-1394  04f4 7b04          	ld	a,(OFST+1,sp)
-1395  04f6 4d            	tnz	a
-1396  04f7 2704          	jreq	L06
-1397  04f9               L26:
-1398  04f9 58            	sllw	x
-1399  04fa 4a            	dec	a
-1400  04fb 26fc          	jrne	L26
-1401  04fd               L06:
-1402  04fd 53            	cplw	x
-1403  04fe 01            	rrwa	x,a
-1404  04ff b405          	and	a,L7_sock_is_sending+1
-1405  0501 01            	rrwa	x,a
-1406  0502 b404          	and	a,L7_sock_is_sending
-1407  0504 01            	rrwa	x,a
-1408  0505 bf04          	ldw	L7_sock_is_sending,x
-1410  0507 2027          	jra	L524
-1411  0509               L724:
-1412                     ; 140       else if(tmp & Sn_IR_TIMEOUT)
-1414  0509 7b03          	ld	a,(OFST+0,sp)
-1415  050b a508          	bcp	a,#8
-1416  050d 2713          	jreq	L334
-1417                     ; 142          close(sn);
-1419  050f 7b04          	ld	a,(OFST+1,sp)
-1420  0511 cd01ae        	call	_close
-1422                     ; 143          return SOCKERR_TIMEOUT;
-1424  0514 aefff3        	ldw	x,#65523
-1425  0517 bf02          	ldw	c_lreg+2,x
-1426  0519 aeffff        	ldw	x,#-1
-1427  051c bf00          	ldw	c_lreg,x
-1429  051e ac4f044f      	jpf	L47
-1430  0522               L334:
-1431                     ; 145       else return SOCK_BUSY;
-1433  0522 ae0000        	ldw	x,#0
-1434  0525 bf02          	ldw	c_lreg+2,x
-1435  0527 ae0000        	ldw	x,#0
-1436  052a bf00          	ldw	c_lreg,x
-1438  052c ac4f044f      	jpf	L47
-1439  0530               L524:
-1440                     ; 147    freesize = getSn_TxMAX(sn);
-1442  0530 7b04          	ld	a,(OFST+1,sp)
-1443  0532 97            	ld	xl,a
-1444  0533 a604          	ld	a,#4
-1445  0535 42            	mul	x,a
-1446  0536 58            	sllw	x
-1447  0537 58            	sllw	x
-1448  0538 58            	sllw	x
-1449  0539 1c1f08        	addw	x,#7944
-1450  053c cd0000        	call	c_itolx
-1452  053f be02          	ldw	x,c_lreg+2
-1453  0541 89            	pushw	x
-1454  0542 be00          	ldw	x,c_lreg
-1455  0544 89            	pushw	x
-1456  0545 cd0000        	call	_WIZCHIP_READ
-1458  0548 5b04          	addw	sp,#4
-1459  054a 5f            	clrw	x
-1460  054b 97            	ld	xl,a
-1461  054c 4f            	clr	a
-1462  054d 02            	rlwa	x,a
-1463  054e 58            	sllw	x
-1464  054f 58            	sllw	x
-1465  0550 1f01          	ldw	(OFST-2,sp),x
-1467                     ; 148    if (len > freesize) len = freesize; // check size not to exceed MAX size.
-1469  0552 1e09          	ldw	x,(OFST+6,sp)
-1470  0554 1301          	cpw	x,(OFST-2,sp)
-1471  0556 2304          	jrule	L144
-1474  0558 1e01          	ldw	x,(OFST-2,sp)
-1475  055a 1f09          	ldw	(OFST+6,sp),x
-1476  055c               L144:
-1477                     ; 151       freesize = getSn_TX_FSR(sn);
-1479  055c 7b04          	ld	a,(OFST+1,sp)
-1480  055e cd0000        	call	_getSn_TX_FSR
-1482  0561 1f01          	ldw	(OFST-2,sp),x
-1484                     ; 152       tmp = getSn_SR(sn);
-1486  0563 7b04          	ld	a,(OFST+1,sp)
-1487  0565 97            	ld	xl,a
-1488  0566 a604          	ld	a,#4
-1489  0568 42            	mul	x,a
-1490  0569 58            	sllw	x
-1491  056a 58            	sllw	x
-1492  056b 58            	sllw	x
-1493  056c 1c0308        	addw	x,#776
-1494  056f cd0000        	call	c_itolx
-1496  0572 be02          	ldw	x,c_lreg+2
-1497  0574 89            	pushw	x
-1498  0575 be00          	ldw	x,c_lreg
-1499  0577 89            	pushw	x
-1500  0578 cd0000        	call	_WIZCHIP_READ
-1502  057b 5b04          	addw	sp,#4
-1503  057d 6b03          	ld	(OFST+0,sp),a
-1505                     ; 153       if ((tmp != SOCK_ESTABLISHED) && (tmp != SOCK_CLOSE_WAIT))
-1507  057f 7b03          	ld	a,(OFST+0,sp)
-1508  0581 a117          	cp	a,#23
-1509  0583 2719          	jreq	L544
-1511  0585 7b03          	ld	a,(OFST+0,sp)
-1512  0587 a11c          	cp	a,#28
-1513  0589 2713          	jreq	L544
-1514                     ; 155          close(sn);
-1516  058b 7b04          	ld	a,(OFST+1,sp)
-1517  058d cd01ae        	call	_close
-1519                     ; 156          return SOCKERR_SOCKSTATUS;
-1521  0590 aefff9        	ldw	x,#65529
-1522  0593 bf02          	ldw	c_lreg+2,x
-1523  0595 aeffff        	ldw	x,#-1
-1524  0598 bf00          	ldw	c_lreg,x
-1526  059a ac4f044f      	jpf	L47
-1527  059e               L544:
-1528                     ; 158       if( (sock_io_mode & (1<<sn)) && (len > freesize) ) return SOCK_BUSY;
-1530  059e ae0001        	ldw	x,#1
-1531  05a1 7b04          	ld	a,(OFST+1,sp)
-1532  05a3 4d            	tnz	a
-1533  05a4 2704          	jreq	L46
-1534  05a6               L66:
-1535  05a6 58            	sllw	x
-1536  05a7 4a            	dec	a
-1537  05a8 26fc          	jrne	L66
-1538  05aa               L46:
-1539  05aa 01            	rrwa	x,a
-1540  05ab b403          	and	a,L5_sock_io_mode+1
-1541  05ad 01            	rrwa	x,a
-1542  05ae b402          	and	a,L5_sock_io_mode
-1543  05b0 01            	rrwa	x,a
-1544  05b1 a30000        	cpw	x,#0
-1545  05b4 2714          	jreq	L744
-1547  05b6 1e09          	ldw	x,(OFST+6,sp)
-1548  05b8 1301          	cpw	x,(OFST-2,sp)
-1549  05ba 230e          	jrule	L744
-1552  05bc ae0000        	ldw	x,#0
-1553  05bf bf02          	ldw	c_lreg+2,x
-1554  05c1 ae0000        	ldw	x,#0
-1555  05c4 bf00          	ldw	c_lreg,x
-1557  05c6 ac4f044f      	jpf	L47
-1558  05ca               L744:
-1559                     ; 159       if(len <= freesize) break;
-1561  05ca 1e09          	ldw	x,(OFST+6,sp)
-1562  05cc 1301          	cpw	x,(OFST-2,sp)
-1563  05ce 228c          	jrugt	L144
-1565                     ; 161    wiz_send_data(sn, buf, len);
-1567  05d0 1e09          	ldw	x,(OFST+6,sp)
-1568  05d2 89            	pushw	x
-1569  05d3 1e09          	ldw	x,(OFST+6,sp)
-1570  05d5 89            	pushw	x
-1571  05d6 7b08          	ld	a,(OFST+5,sp)
-1572  05d8 cd0000        	call	_wiz_send_data
-1574  05db 5b04          	addw	sp,#4
-1575                     ; 163    setSn_CR(sn,Sn_CR_SEND);
-1577  05dd 4b20          	push	#32
-1578  05df 7b05          	ld	a,(OFST+2,sp)
-1579  05e1 97            	ld	xl,a
-1580  05e2 a604          	ld	a,#4
-1581  05e4 42            	mul	x,a
-1582  05e5 58            	sllw	x
-1583  05e6 58            	sllw	x
-1584  05e7 58            	sllw	x
-1585  05e8 1c0108        	addw	x,#264
-1586  05eb cd0000        	call	c_itolx
-1588  05ee be02          	ldw	x,c_lreg+2
-1589  05f0 89            	pushw	x
-1590  05f1 be00          	ldw	x,c_lreg
-1591  05f3 89            	pushw	x
-1592  05f4 cd0000        	call	_WIZCHIP_WRITE
-1594  05f7 5b05          	addw	sp,#5
-1596  05f9               L554:
-1597                     ; 165    while(getSn_CR(sn));
-1599  05f9 7b04          	ld	a,(OFST+1,sp)
-1600  05fb 97            	ld	xl,a
-1601  05fc a604          	ld	a,#4
-1602  05fe 42            	mul	x,a
-1603  05ff 58            	sllw	x
-1604  0600 58            	sllw	x
-1605  0601 58            	sllw	x
-1606  0602 1c0108        	addw	x,#264
-1607  0605 cd0000        	call	c_itolx
-1609  0608 be02          	ldw	x,c_lreg+2
-1610  060a 89            	pushw	x
-1611  060b be00          	ldw	x,c_lreg
-1612  060d 89            	pushw	x
-1613  060e cd0000        	call	_WIZCHIP_READ
-1615  0611 5b04          	addw	sp,#4
-1616  0613 4d            	tnz	a
-1617  0614 26e3          	jrne	L554
-1618                     ; 166    sock_is_sending |= (1 << sn);
-1620  0616 ae0001        	ldw	x,#1
-1621  0619 7b04          	ld	a,(OFST+1,sp)
-1622  061b 4d            	tnz	a
-1623  061c 2704          	jreq	L07
-1624  061e               L27:
-1625  061e 58            	sllw	x
-1626  061f 4a            	dec	a
-1627  0620 26fc          	jrne	L27
-1628  0622               L07:
-1629  0622 01            	rrwa	x,a
-1630  0623 ba05          	or	a,L7_sock_is_sending+1
-1631  0625 01            	rrwa	x,a
-1632  0626 ba04          	or	a,L7_sock_is_sending
-1633  0628 01            	rrwa	x,a
-1634  0629 bf04          	ldw	L7_sock_is_sending,x
-1635                     ; 169    return (int32_t)len;
-1637  062b 1e09          	ldw	x,(OFST+6,sp)
-1638  062d cd0000        	call	c_uitolx
-1641  0630 ac4f044f      	jpf	L47
-1719                     ; 173 int32_t recv(uint8_t sn, uint8_t * buf, uint16_t len)
-1719                     ; 174 {
-1720                     	switch	.text
-1721  0634               _recv:
-1723  0634 88            	push	a
-1724  0635 5205          	subw	sp,#5
-1725       00000005      OFST:	set	5
-1728                     ; 175    uint8_t  tmp = 0;
-1730                     ; 176    uint16_t recvsize = 0;
-1732                     ; 177    CHECK_SOCKNUM();
-1734  0637 7b06          	ld	a,(OFST+1,sp)
-1735  0639 a108          	cp	a,#8
-1736  063b 250c          	jrult	L525
-1739  063d aeffff        	ldw	x,#65535
-1740  0640 bf02          	ldw	c_lreg+2,x
-1741  0642 aeffff        	ldw	x,#-1
-1742  0645 bf00          	ldw	c_lreg,x
-1744  0647 202a          	jra	L601
-1745  0649               L525:
-1746                     ; 178    CHECK_SOCKMODE(Sn_MR_TCP);
-1748  0649 7b06          	ld	a,(OFST+1,sp)
-1749  064b 97            	ld	xl,a
-1750  064c a604          	ld	a,#4
-1751  064e 42            	mul	x,a
-1752  064f 58            	sllw	x
-1753  0650 58            	sllw	x
-1754  0651 58            	sllw	x
-1755  0652 1c0008        	addw	x,#8
-1756  0655 cd0000        	call	c_itolx
-1758  0658 be02          	ldw	x,c_lreg+2
-1759  065a 89            	pushw	x
-1760  065b be00          	ldw	x,c_lreg
-1761  065d 89            	pushw	x
-1762  065e cd0000        	call	_WIZCHIP_READ
-1764  0661 5b04          	addw	sp,#4
-1765  0663 a40f          	and	a,#15
-1766  0665 a101          	cp	a,#1
-1767  0667 270d          	jreq	L335
-1770  0669 aefffb        	ldw	x,#65531
-1771  066c bf02          	ldw	c_lreg+2,x
-1772  066e aeffff        	ldw	x,#-1
-1773  0671 bf00          	ldw	c_lreg,x
-1775  0673               L601:
-1777  0673 5b06          	addw	sp,#6
-1778  0675 81            	ret
-1779  0676               L335:
-1780                     ; 179    CHECK_SOCKDATA();
-1782  0676 1e0b          	ldw	x,(OFST+6,sp)
-1783  0678 260c          	jrne	L735
-1786  067a aefff2        	ldw	x,#65522
-1787  067d bf02          	ldw	c_lreg+2,x
-1788  067f aeffff        	ldw	x,#-1
-1789  0682 bf00          	ldw	c_lreg,x
-1791  0684 20ed          	jra	L601
-1792  0686               L735:
-1793                     ; 181    recvsize = getSn_RxMAX(sn);
-1795  0686 7b06          	ld	a,(OFST+1,sp)
-1796  0688 97            	ld	xl,a
-1797  0689 a604          	ld	a,#4
-1798  068b 42            	mul	x,a
-1799  068c 58            	sllw	x
-1800  068d 58            	sllw	x
-1801  068e 58            	sllw	x
-1802  068f 1c1e08        	addw	x,#7688
-1803  0692 cd0000        	call	c_itolx
-1805  0695 be02          	ldw	x,c_lreg+2
-1806  0697 89            	pushw	x
-1807  0698 be00          	ldw	x,c_lreg
-1808  069a 89            	pushw	x
-1809  069b cd0000        	call	_WIZCHIP_READ
-1811  069e 5b04          	addw	sp,#4
-1812  06a0 5f            	clrw	x
-1813  06a1 97            	ld	xl,a
-1814  06a2 4f            	clr	a
-1815  06a3 02            	rlwa	x,a
-1816  06a4 58            	sllw	x
-1817  06a5 58            	sllw	x
-1818  06a6 1f04          	ldw	(OFST-1,sp),x
-1820                     ; 182    if(recvsize < len) len = recvsize;
-1822  06a8 1e04          	ldw	x,(OFST-1,sp)
-1823  06aa 130b          	cpw	x,(OFST+6,sp)
-1824  06ac 2404          	jruge	L345
-1827  06ae 1e04          	ldw	x,(OFST-1,sp)
-1828  06b0 1f0b          	ldw	(OFST+6,sp),x
-1829  06b2               L345:
-1830                     ; 186          recvsize = getSn_RX_RSR(sn);
-1832  06b2 7b06          	ld	a,(OFST+1,sp)
-1833  06b4 cd0000        	call	_getSn_RX_RSR
-1835  06b7 1f04          	ldw	(OFST-1,sp),x
-1837                     ; 187          tmp = getSn_SR(sn);
-1839  06b9 7b06          	ld	a,(OFST+1,sp)
-1840  06bb 97            	ld	xl,a
-1841  06bc a604          	ld	a,#4
-1842  06be 42            	mul	x,a
-1843  06bf 58            	sllw	x
-1844  06c0 58            	sllw	x
-1845  06c1 58            	sllw	x
-1846  06c2 1c0308        	addw	x,#776
-1847  06c5 cd0000        	call	c_itolx
-1849  06c8 be02          	ldw	x,c_lreg+2
-1850  06ca 89            	pushw	x
-1851  06cb be00          	ldw	x,c_lreg
-1852  06cd 89            	pushw	x
-1853  06ce cd0000        	call	_WIZCHIP_READ
-1855  06d1 5b04          	addw	sp,#4
-1856  06d3 6b03          	ld	(OFST-2,sp),a
-1858                     ; 188          if (tmp != SOCK_ESTABLISHED)
-1860  06d5 7b03          	ld	a,(OFST-2,sp)
-1861  06d7 a117          	cp	a,#23
-1862  06d9 275e          	jreq	L745
-1863                     ; 190             if(tmp == SOCK_CLOSE_WAIT)
-1865  06db 7b03          	ld	a,(OFST-2,sp)
-1866  06dd a11c          	cp	a,#28
-1867  06df 2645          	jrne	L155
-1868                     ; 192                if(recvsize != 0) break;
-1870  06e1 1e04          	ldw	x,(OFST-1,sp)
-1871  06e3 2703          	jreq	L011
-1872  06e5 cc076a        	jp	L545
-1873  06e8               L011:
-1876                     ; 193                else if(getSn_TX_FSR(sn) == getSn_TxMAX(sn))
-1878  06e8 7b06          	ld	a,(OFST+1,sp)
-1879  06ea 97            	ld	xl,a
-1880  06eb a604          	ld	a,#4
-1881  06ed 42            	mul	x,a
-1882  06ee 58            	sllw	x
-1883  06ef 58            	sllw	x
-1884  06f0 58            	sllw	x
-1885  06f1 1c1f08        	addw	x,#7944
-1886  06f4 cd0000        	call	c_itolx
-1888  06f7 be02          	ldw	x,c_lreg+2
-1889  06f9 89            	pushw	x
-1890  06fa be00          	ldw	x,c_lreg
-1891  06fc 89            	pushw	x
-1892  06fd cd0000        	call	_WIZCHIP_READ
-1894  0700 5b04          	addw	sp,#4
-1895  0702 5f            	clrw	x
-1896  0703 97            	ld	xl,a
-1897  0704 4f            	clr	a
-1898  0705 02            	rlwa	x,a
-1899  0706 58            	sllw	x
-1900  0707 58            	sllw	x
-1901  0708 1f01          	ldw	(OFST-4,sp),x
-1903  070a 7b06          	ld	a,(OFST+1,sp)
-1904  070c cd0000        	call	_getSn_TX_FSR
-1906  070f 1301          	cpw	x,(OFST-4,sp)
-1907  0711 2626          	jrne	L745
-1908                     ; 195                   close(sn);
-1910  0713 7b06          	ld	a,(OFST+1,sp)
-1911  0715 cd01ae        	call	_close
-1913                     ; 196                   return SOCKERR_SOCKSTATUS;
-1915  0718 aefff9        	ldw	x,#65529
-1916  071b bf02          	ldw	c_lreg+2,x
-1917  071d aeffff        	ldw	x,#-1
-1918  0720 bf00          	ldw	c_lreg,x
-1920  0722 ac730673      	jpf	L601
-1921  0726               L155:
-1922                     ; 201                close(sn);
-1924  0726 7b06          	ld	a,(OFST+1,sp)
-1925  0728 cd01ae        	call	_close
-1927                     ; 202                return SOCKERR_SOCKSTATUS;
-1929  072b aefff9        	ldw	x,#65529
-1930  072e bf02          	ldw	c_lreg+2,x
-1931  0730 aeffff        	ldw	x,#-1
-1932  0733 bf00          	ldw	c_lreg,x
-1934  0735 ac730673      	jpf	L601
-1935  0739               L745:
-1936                     ; 205          if((sock_io_mode & (1<<sn)) && (recvsize == 0)) return SOCK_BUSY;
-1938  0739 ae0001        	ldw	x,#1
-1939  073c 7b06          	ld	a,(OFST+1,sp)
-1940  073e 4d            	tnz	a
-1941  073f 2704          	jreq	L201
-1942  0741               L401:
-1943  0741 58            	sllw	x
-1944  0742 4a            	dec	a
-1945  0743 26fc          	jrne	L401
-1946  0745               L201:
-1947  0745 01            	rrwa	x,a
-1948  0746 b403          	and	a,L5_sock_io_mode+1
-1949  0748 01            	rrwa	x,a
-1950  0749 b402          	and	a,L5_sock_io_mode
-1951  074b 01            	rrwa	x,a
-1952  074c a30000        	cpw	x,#0
-1953  074f 2712          	jreq	L365
-1955  0751 1e04          	ldw	x,(OFST-1,sp)
-1956  0753 260e          	jrne	L365
-1959  0755 ae0000        	ldw	x,#0
-1960  0758 bf02          	ldw	c_lreg+2,x
-1961  075a ae0000        	ldw	x,#0
-1962  075d bf00          	ldw	c_lreg,x
-1964  075f ac730673      	jpf	L601
-1965  0763               L365:
-1966                     ; 206          if(recvsize != 0) break;
-1968  0763 1e04          	ldw	x,(OFST-1,sp)
-1969  0765 2603          	jrne	L211
-1970  0767 cc06b2        	jp	L345
-1971  076a               L211:
-1973  076a               L545:
-1974                     ; 209    if(recvsize < len) len = recvsize;   
-1977  076a 1e04          	ldw	x,(OFST-1,sp)
-1978  076c 130b          	cpw	x,(OFST+6,sp)
-1979  076e 2404          	jruge	L765
-1982  0770 1e04          	ldw	x,(OFST-1,sp)
-1983  0772 1f0b          	ldw	(OFST+6,sp),x
-1984  0774               L765:
-1985                     ; 210    wiz_recv_data(sn, buf, len);
-1987  0774 1e0b          	ldw	x,(OFST+6,sp)
-1988  0776 89            	pushw	x
-1989  0777 1e0b          	ldw	x,(OFST+6,sp)
-1990  0779 89            	pushw	x
-1991  077a 7b0a          	ld	a,(OFST+5,sp)
-1992  077c cd0000        	call	_wiz_recv_data
-1994  077f 5b04          	addw	sp,#4
-1995                     ; 211    setSn_CR(sn,Sn_CR_RECV);
-1997  0781 4b40          	push	#64
-1998  0783 7b07          	ld	a,(OFST+2,sp)
-1999  0785 97            	ld	xl,a
-2000  0786 a604          	ld	a,#4
-2001  0788 42            	mul	x,a
-2002  0789 58            	sllw	x
-2003  078a 58            	sllw	x
-2004  078b 58            	sllw	x
-2005  078c 1c0108        	addw	x,#264
-2006  078f cd0000        	call	c_itolx
-2008  0792 be02          	ldw	x,c_lreg+2
-2009  0794 89            	pushw	x
-2010  0795 be00          	ldw	x,c_lreg
-2011  0797 89            	pushw	x
-2012  0798 cd0000        	call	_WIZCHIP_WRITE
-2014  079b 5b05          	addw	sp,#5
-2016  079d               L375:
-2017                     ; 212    while(getSn_CR(sn));
-2019  079d 7b06          	ld	a,(OFST+1,sp)
-2020  079f 97            	ld	xl,a
-2021  07a0 a604          	ld	a,#4
-2022  07a2 42            	mul	x,a
-2023  07a3 58            	sllw	x
-2024  07a4 58            	sllw	x
-2025  07a5 58            	sllw	x
-2026  07a6 1c0108        	addw	x,#264
-2027  07a9 cd0000        	call	c_itolx
-2029  07ac be02          	ldw	x,c_lreg+2
-2030  07ae 89            	pushw	x
-2031  07af be00          	ldw	x,c_lreg
-2032  07b1 89            	pushw	x
-2033  07b2 cd0000        	call	_WIZCHIP_READ
-2035  07b5 5b04          	addw	sp,#4
-2036  07b7 4d            	tnz	a
-2037  07b8 26e3          	jrne	L375
-2038                     ; 214    return (int32_t)len;
-2040  07ba 1e0b          	ldw	x,(OFST+6,sp)
-2041  07bc cd0000        	call	c_uitolx
-2044  07bf ac730673      	jpf	L601
-2106                     	xdef	_sock_pack_info
-2107                     	xdef	_recv
-2108                     	xdef	_send
-2109                     	xdef	_disconnect
-2110                     	xdef	_listen
-2111                     	xdef	_close
-2112                     	xdef	_socket
-2113                     	xref	_wiz_recv_data
-2114                     	xref	_wiz_send_data
-2115                     	xref	_getSn_RX_RSR
-2116                     	xref	_getSn_TX_FSR
-2117                     	xref	_WIZCHIP_READ_BUF
-2118                     	xref	_WIZCHIP_WRITE
-2119                     	xref	_WIZCHIP_READ
-2120                     	xref.b	c_lreg
-2139                     	xref	c_uitolx
-2140                     	xref	c_itolx
-2141                     	xref	c_lzmp
-2142                     	end
+ 129                     ; 27 int8_t socket(uint8_t sn, uint8_t protocol, uint16_t port, uint8_t flag) {
+ 131                     	switch	.text
+ 132  0000               _socket:
+ 134  0000 89            	pushw	x
+ 135  0001 5204          	subw	sp,#4
+ 136       00000004      OFST:	set	4
+ 139                     ; 28     CHECK_SOCKNUM();
+ 141  0003 7b05          	ld	a,(OFST+1,sp)
+ 142  0005 a108          	cp	a,#8
+ 143  0007 2504          	jrult	L701
+ 146  0009 a6ff          	ld	a,#255
+ 148  000b 200e          	jra	L22
+ 149  000d               L701:
+ 150                     ; 29     switch(protocol) {
+ 152  000d 7b06          	ld	a,(OFST+2,sp)
+ 154                     ; 39         default:
+ 154                     ; 40             return SOCKERR_SOCKMODE;
+ 155  000f 4a            	dec	a
+ 156  0010 270c          	jreq	L31
+ 157  0012 4a            	dec	a
+ 158  0013 272c          	jreq	L311
+ 159  0015 a002          	sub	a,#2
+ 160  0017 2728          	jreq	L311
+ 161  0019               L71:
+ 164  0019 a6fb          	ld	a,#251
+ 166  001b               L22:
+ 168  001b 5b06          	addw	sp,#6
+ 169  001d 81            	ret
+ 170  001e               L31:
+ 171                     ; 33                 getSIPR((uint8_t*)&taddr);
+ 173  001e ae0004        	ldw	x,#4
+ 174  0021 89            	pushw	x
+ 175  0022 96            	ldw	x,sp
+ 176  0023 1c0003        	addw	x,#OFST-1
+ 177  0026 89            	pushw	x
+ 178  0027 ae0f00        	ldw	x,#3840
+ 179  002a 89            	pushw	x
+ 180  002b ae0000        	ldw	x,#0
+ 181  002e 89            	pushw	x
+ 182  002f cd0000        	call	_WIZCHIP_READ_BUF
+ 184  0032 5b08          	addw	sp,#8
+ 185                     ; 34                 if(taddr == 0) return SOCKERR_SOCKINIT;
+ 187  0034 96            	ldw	x,sp
+ 188  0035 1c0001        	addw	x,#OFST-3
+ 189  0038 cd0000        	call	c_lzmp
+ 191  003b 2604          	jrne	L311
+ 194  003d a6fd          	ld	a,#253
+ 196  003f 20da          	jra	L22
+ 197  0041               L51:
+ 198                     ; 36         case Sn_MR_UDP:
+ 198                     ; 37         case Sn_MR_MACRAW:
+ 198                     ; 38             break;
+ 200  0041               L311:
+ 201                     ; 42     if((flag & 0x04) != 0) return SOCKERR_SOCKFLAG; // Invalid flag for W5500
+ 203  0041 7b0b          	ld	a,(OFST+7,sp)
+ 204  0043 a504          	bcp	a,#4
+ 205  0045 2704          	jreq	L711
+ 208  0047 a6fa          	ld	a,#250
+ 210  0049 20d0          	jra	L22
+ 211  004b               L711:
+ 212                     ; 44     if(flag != 0) {
+ 214  004b 0d0b          	tnz	(OFST+7,sp)
+ 215  004d 2734          	jreq	L121
+ 216                     ; 45         switch(protocol) {
+ 218  004f 7b06          	ld	a,(OFST+2,sp)
+ 220                     ; 57             default:
+ 220                     ; 58                 break;
+ 221  0051 4a            	dec	a
+ 222  0052 2705          	jreq	L12
+ 223  0054 4a            	dec	a
+ 224  0055 270c          	jreq	L32
+ 225  0057 202a          	jra	L121
+ 226  0059               L12:
+ 227                     ; 46             case Sn_MR_TCP:
+ 227                     ; 47                 if((flag & (SF_TCP_NODELAY|SF_IO_NONBLOCK))==0) return SOCKERR_SOCKFLAG;
+ 229  0059 7b0b          	ld	a,(OFST+7,sp)
+ 230  005b a521          	bcp	a,#33
+ 231  005d 2624          	jrne	L121
+ 234  005f a6fa          	ld	a,#250
+ 236  0061 20b8          	jra	L22
+ 237  0063               L32:
+ 238                     ; 49             case Sn_MR_UDP:
+ 238                     ; 50                 if(flag & SF_IGMP_VER2) {
+ 240  0063 7b0b          	ld	a,(OFST+7,sp)
+ 241  0065 a520          	bcp	a,#32
+ 242  0067 270a          	jreq	L131
+ 243                     ; 51                     if((flag & SF_MULTI_ENABLE)==0) return SOCKERR_SOCKFLAG;
+ 245  0069 7b0b          	ld	a,(OFST+7,sp)
+ 246  006b a580          	bcp	a,#128
+ 247  006d 2604          	jrne	L131
+ 250  006f a6fa          	ld	a,#250
+ 252  0071 20a8          	jra	L22
+ 253  0073               L131:
+ 254                     ; 53                 if(flag & SF_UNI_BLOCK) {
+ 256  0073 7b0b          	ld	a,(OFST+7,sp)
+ 257  0075 a510          	bcp	a,#16
+ 258  0077 270a          	jreq	L121
+ 259                     ; 54                     if((flag & SF_MULTI_ENABLE) == 0) return SOCKERR_SOCKFLAG;
+ 261  0079 7b0b          	ld	a,(OFST+7,sp)
+ 262  007b a580          	bcp	a,#128
+ 263  007d 2604          	jrne	L121
+ 266  007f a6fa          	ld	a,#250
+ 268  0081 2098          	jra	L22
+ 269  0083               L52:
+ 270                     ; 57             default:
+ 270                     ; 58                 break;
+ 272  0083               L521:
+ 273  0083               L121:
+ 274                     ; 61     close(sn);
+ 276  0083 7b05          	ld	a,(OFST+1,sp)
+ 277  0085 cd01da        	call	_close
+ 279                     ; 62     setSn_MR(sn, (protocol | (flag & 0xF0)));
+ 281  0088 7b0b          	ld	a,(OFST+7,sp)
+ 282  008a a4f0          	and	a,#240
+ 283  008c 1a06          	or	a,(OFST+2,sp)
+ 284  008e 88            	push	a
+ 285  008f 7b06          	ld	a,(OFST+2,sp)
+ 286  0091 97            	ld	xl,a
+ 287  0092 a604          	ld	a,#4
+ 288  0094 42            	mul	x,a
+ 289  0095 58            	sllw	x
+ 290  0096 58            	sllw	x
+ 291  0097 58            	sllw	x
+ 292  0098 1c0008        	addw	x,#8
+ 293  009b cd0000        	call	c_itolx
+ 295  009e be02          	ldw	x,c_lreg+2
+ 296  00a0 89            	pushw	x
+ 297  00a1 be00          	ldw	x,c_lreg
+ 298  00a3 89            	pushw	x
+ 299  00a4 cd0000        	call	_WIZCHIP_WRITE
+ 301  00a7 5b05          	addw	sp,#5
+ 302                     ; 63     if(!port) {
+ 304  00a9 1e09          	ldw	x,(OFST+5,sp)
+ 305  00ab 2618          	jrne	L141
+ 306                     ; 64         port = sock_any_port++;
+ 308  00ad be00          	ldw	x,L3_sock_any_port
+ 309  00af 1c0001        	addw	x,#1
+ 310  00b2 bf00          	ldw	L3_sock_any_port,x
+ 311  00b4 1d0001        	subw	x,#1
+ 312  00b7 1f09          	ldw	(OFST+5,sp),x
+ 313                     ; 65         if(sock_any_port == 0xFFF0) sock_any_port = SOCK_ANY_PORT_NUM;
+ 315  00b9 be00          	ldw	x,L3_sock_any_port
+ 316  00bb a3fff0        	cpw	x,#65520
+ 317  00be 2605          	jrne	L141
+ 320  00c0 aec000        	ldw	x,#49152
+ 321  00c3 bf00          	ldw	L3_sock_any_port,x
+ 322  00c5               L141:
+ 323                     ; 67     setSn_PORT(sn, port);
+ 325  00c5 7b09          	ld	a,(OFST+5,sp)
+ 326  00c7 88            	push	a
+ 327  00c8 7b06          	ld	a,(OFST+2,sp)
+ 328  00ca 97            	ld	xl,a
+ 329  00cb a604          	ld	a,#4
+ 330  00cd 42            	mul	x,a
+ 331  00ce 58            	sllw	x
+ 332  00cf 58            	sllw	x
+ 333  00d0 58            	sllw	x
+ 334  00d1 1c0408        	addw	x,#1032
+ 335  00d4 cd0000        	call	c_itolx
+ 337  00d7 be02          	ldw	x,c_lreg+2
+ 338  00d9 89            	pushw	x
+ 339  00da be00          	ldw	x,c_lreg
+ 340  00dc 89            	pushw	x
+ 341  00dd cd0000        	call	_WIZCHIP_WRITE
+ 343  00e0 5b05          	addw	sp,#5
+ 346  00e2 7b0a          	ld	a,(OFST+6,sp)
+ 347  00e4 88            	push	a
+ 348  00e5 7b06          	ld	a,(OFST+2,sp)
+ 349  00e7 97            	ld	xl,a
+ 350  00e8 a604          	ld	a,#4
+ 351  00ea 42            	mul	x,a
+ 352  00eb 58            	sllw	x
+ 353  00ec 58            	sllw	x
+ 354  00ed 58            	sllw	x
+ 355  00ee 1c0508        	addw	x,#1288
+ 356  00f1 cd0000        	call	c_itolx
+ 358  00f4 be02          	ldw	x,c_lreg+2
+ 359  00f6 89            	pushw	x
+ 360  00f7 be00          	ldw	x,c_lreg
+ 361  00f9 89            	pushw	x
+ 362  00fa cd0000        	call	_WIZCHIP_WRITE
+ 364  00fd 5b05          	addw	sp,#5
+ 365                     ; 68     setSn_CR(sn, Sn_CR_OPEN);
+ 368  00ff 4b01          	push	#1
+ 369  0101 7b06          	ld	a,(OFST+2,sp)
+ 370  0103 97            	ld	xl,a
+ 371  0104 a604          	ld	a,#4
+ 372  0106 42            	mul	x,a
+ 373  0107 58            	sllw	x
+ 374  0108 58            	sllw	x
+ 375  0109 58            	sllw	x
+ 376  010a 1c0108        	addw	x,#264
+ 377  010d cd0000        	call	c_itolx
+ 379  0110 be02          	ldw	x,c_lreg+2
+ 380  0112 89            	pushw	x
+ 381  0113 be00          	ldw	x,c_lreg
+ 382  0115 89            	pushw	x
+ 383  0116 cd0000        	call	_WIZCHIP_WRITE
+ 385  0119 5b05          	addw	sp,#5
+ 386                     ; 69     WAIT_WHILE(getSn_CR(sn), SOCKERR_TIMEOUT);
+ 388  011b ae0bb8        	ldw	x,#3000
+ 389  011e 1f03          	ldw	(OFST-1,sp),x
+ 392  0120 200f          	jra	L551
+ 393  0122               L151:
+ 396  0122 1e03          	ldw	x,(OFST-1,sp)
+ 397  0124 1d0001        	subw	x,#1
+ 398  0127 1f03          	ldw	(OFST-1,sp),x
+ 400  0129 2606          	jrne	L551
+ 403  012b a6f3          	ld	a,#243
+ 405  012d ac1b001b      	jpf	L22
+ 406  0131               L551:
+ 409  0131 7b05          	ld	a,(OFST+1,sp)
+ 410  0133 97            	ld	xl,a
+ 411  0134 a604          	ld	a,#4
+ 412  0136 42            	mul	x,a
+ 413  0137 58            	sllw	x
+ 414  0138 58            	sllw	x
+ 415  0139 58            	sllw	x
+ 416  013a 1c0108        	addw	x,#264
+ 417  013d cd0000        	call	c_itolx
+ 419  0140 be02          	ldw	x,c_lreg+2
+ 420  0142 89            	pushw	x
+ 421  0143 be00          	ldw	x,c_lreg
+ 422  0145 89            	pushw	x
+ 423  0146 cd0000        	call	_WIZCHIP_READ
+ 425  0149 5b04          	addw	sp,#4
+ 426  014b 4d            	tnz	a
+ 427  014c 26d4          	jrne	L151
+ 428                     ; 70     sock_io_mode &= ~(1 << sn);
+ 430  014e ae0001        	ldw	x,#1
+ 431  0151 7b05          	ld	a,(OFST+1,sp)
+ 432  0153 4d            	tnz	a
+ 433  0154 2704          	jreq	L6
+ 434  0156               L01:
+ 435  0156 58            	sllw	x
+ 436  0157 4a            	dec	a
+ 437  0158 26fc          	jrne	L01
+ 438  015a               L6:
+ 439  015a 53            	cplw	x
+ 440  015b 01            	rrwa	x,a
+ 441  015c b403          	and	a,L5_sock_io_mode+1
+ 442  015e 01            	rrwa	x,a
+ 443  015f b402          	and	a,L5_sock_io_mode
+ 444  0161 01            	rrwa	x,a
+ 445  0162 bf02          	ldw	L5_sock_io_mode,x
+ 446                     ; 71     sock_io_mode |= ((flag & SF_IO_NONBLOCK) << sn);
+ 448  0164 7b0b          	ld	a,(OFST+7,sp)
+ 449  0166 a401          	and	a,#1
+ 450  0168 5f            	clrw	x
+ 451  0169 97            	ld	xl,a
+ 452  016a 7b05          	ld	a,(OFST+1,sp)
+ 453  016c 4d            	tnz	a
+ 454  016d 2704          	jreq	L21
+ 455  016f               L41:
+ 456  016f 58            	sllw	x
+ 457  0170 4a            	dec	a
+ 458  0171 26fc          	jrne	L41
+ 459  0173               L21:
+ 460  0173 01            	rrwa	x,a
+ 461  0174 ba03          	or	a,L5_sock_io_mode+1
+ 462  0176 01            	rrwa	x,a
+ 463  0177 ba02          	or	a,L5_sock_io_mode
+ 464  0179 01            	rrwa	x,a
+ 465  017a bf02          	ldw	L5_sock_io_mode,x
+ 466                     ; 72     sock_is_sending &= ~(1 << sn);
+ 468  017c ae0001        	ldw	x,#1
+ 469  017f 7b05          	ld	a,(OFST+1,sp)
+ 470  0181 4d            	tnz	a
+ 471  0182 2704          	jreq	L61
+ 472  0184               L02:
+ 473  0184 58            	sllw	x
+ 474  0185 4a            	dec	a
+ 475  0186 26fc          	jrne	L02
+ 476  0188               L61:
+ 477  0188 53            	cplw	x
+ 478  0189 01            	rrwa	x,a
+ 479  018a b405          	and	a,L7_sock_is_sending+1
+ 480  018c 01            	rrwa	x,a
+ 481  018d b404          	and	a,L7_sock_is_sending
+ 482  018f 01            	rrwa	x,a
+ 483  0190 bf04          	ldw	L7_sock_is_sending,x
+ 484                     ; 73     sock_remained_size[sn] = 0;
+ 486  0192 7b05          	ld	a,(OFST+1,sp)
+ 487  0194 5f            	clrw	x
+ 488  0195 97            	ld	xl,a
+ 489  0196 58            	sllw	x
+ 490  0197 905f          	clrw	y
+ 491  0199 ef06          	ldw	(L11_sock_remained_size,x),y
+ 492                     ; 74     sock_pack_info[sn] = 0;
+ 494  019b 7b05          	ld	a,(OFST+1,sp)
+ 495  019d 5f            	clrw	x
+ 496  019e 97            	ld	xl,a
+ 497  019f 6f16          	clr	(_sock_pack_info,x)
+ 498                     ; 75     WAIT_WHILE(getSn_SR(sn) == SOCK_CLOSED, SOCKERR_TIMEOUT);
+ 500  01a1 ae0bb8        	ldw	x,#3000
+ 501  01a4 1f03          	ldw	(OFST-1,sp),x
+ 504  01a6 200f          	jra	L371
+ 505  01a8               L761:
+ 508  01a8 1e03          	ldw	x,(OFST-1,sp)
+ 509  01aa 1d0001        	subw	x,#1
+ 510  01ad 1f03          	ldw	(OFST-1,sp),x
+ 512  01af 2606          	jrne	L371
+ 515  01b1 a6f3          	ld	a,#243
+ 517  01b3 ac1b001b      	jpf	L22
+ 518  01b7               L371:
+ 521  01b7 7b05          	ld	a,(OFST+1,sp)
+ 522  01b9 97            	ld	xl,a
+ 523  01ba a604          	ld	a,#4
+ 524  01bc 42            	mul	x,a
+ 525  01bd 58            	sllw	x
+ 526  01be 58            	sllw	x
+ 527  01bf 58            	sllw	x
+ 528  01c0 1c0308        	addw	x,#776
+ 529  01c3 cd0000        	call	c_itolx
+ 531  01c6 be02          	ldw	x,c_lreg+2
+ 532  01c8 89            	pushw	x
+ 533  01c9 be00          	ldw	x,c_lreg
+ 534  01cb 89            	pushw	x
+ 535  01cc cd0000        	call	_WIZCHIP_READ
+ 537  01cf 5b04          	addw	sp,#4
+ 538  01d1 4d            	tnz	a
+ 539  01d2 27d4          	jreq	L761
+ 540                     ; 76     return (int8_t)sn;
+ 542  01d4 7b05          	ld	a,(OFST+1,sp)
+ 544  01d6 ac1b001b      	jpf	L22
+ 602                     ; 79 int8_t close(uint8_t sn) {
+ 603                     	switch	.text
+ 604  01da               _close:
+ 606  01da 88            	push	a
+ 607  01db 89            	pushw	x
+ 608       00000002      OFST:	set	2
+ 611                     ; 80     CHECK_SOCKNUM();
+ 613  01dc 7b03          	ld	a,(OFST+1,sp)
+ 614  01de a108          	cp	a,#8
+ 615  01e0 2504          	jrult	L332
+ 618  01e2 a6ff          	ld	a,#255
+ 620  01e4 202e          	jra	L63
+ 621  01e6               L332:
+ 622                     ; 81     setSn_CR(sn, Sn_CR_CLOSE);
+ 624  01e6 4b10          	push	#16
+ 625  01e8 7b04          	ld	a,(OFST+2,sp)
+ 626  01ea 97            	ld	xl,a
+ 627  01eb a604          	ld	a,#4
+ 628  01ed 42            	mul	x,a
+ 629  01ee 58            	sllw	x
+ 630  01ef 58            	sllw	x
+ 631  01f0 58            	sllw	x
+ 632  01f1 1c0108        	addw	x,#264
+ 633  01f4 cd0000        	call	c_itolx
+ 635  01f7 be02          	ldw	x,c_lreg+2
+ 636  01f9 89            	pushw	x
+ 637  01fa be00          	ldw	x,c_lreg
+ 638  01fc 89            	pushw	x
+ 639  01fd cd0000        	call	_WIZCHIP_WRITE
+ 641  0200 5b05          	addw	sp,#5
+ 642                     ; 82     WAIT_WHILE(getSn_CR(sn), SOCKERR_TIMEOUT);
+ 644  0202 ae0bb8        	ldw	x,#3000
+ 645  0205 1f01          	ldw	(OFST-1,sp),x
+ 648  0207 200e          	jra	L542
+ 649  0209               L142:
+ 652  0209 1e01          	ldw	x,(OFST-1,sp)
+ 653  020b 1d0001        	subw	x,#1
+ 654  020e 1f01          	ldw	(OFST-1,sp),x
+ 656  0210 2605          	jrne	L542
+ 659  0212 a6f3          	ld	a,#243
+ 661  0214               L63:
+ 663  0214 5b03          	addw	sp,#3
+ 664  0216 81            	ret
+ 665  0217               L542:
+ 668  0217 7b03          	ld	a,(OFST+1,sp)
+ 669  0219 97            	ld	xl,a
+ 670  021a a604          	ld	a,#4
+ 671  021c 42            	mul	x,a
+ 672  021d 58            	sllw	x
+ 673  021e 58            	sllw	x
+ 674  021f 58            	sllw	x
+ 675  0220 1c0108        	addw	x,#264
+ 676  0223 cd0000        	call	c_itolx
+ 678  0226 be02          	ldw	x,c_lreg+2
+ 679  0228 89            	pushw	x
+ 680  0229 be00          	ldw	x,c_lreg
+ 681  022b 89            	pushw	x
+ 682  022c cd0000        	call	_WIZCHIP_READ
+ 684  022f 5b04          	addw	sp,#4
+ 685  0231 4d            	tnz	a
+ 686  0232 26d5          	jrne	L142
+ 687                     ; 83     setSn_IR(sn, 0xFF);
+ 689  0234 4b1f          	push	#31
+ 690  0236 7b04          	ld	a,(OFST+2,sp)
+ 691  0238 97            	ld	xl,a
+ 692  0239 a604          	ld	a,#4
+ 693  023b 42            	mul	x,a
+ 694  023c 58            	sllw	x
+ 695  023d 58            	sllw	x
+ 696  023e 58            	sllw	x
+ 697  023f 1c0208        	addw	x,#520
+ 698  0242 cd0000        	call	c_itolx
+ 700  0245 be02          	ldw	x,c_lreg+2
+ 701  0247 89            	pushw	x
+ 702  0248 be00          	ldw	x,c_lreg
+ 703  024a 89            	pushw	x
+ 704  024b cd0000        	call	_WIZCHIP_WRITE
+ 706  024e 5b05          	addw	sp,#5
+ 707                     ; 84     sock_io_mode &= ~(1 << sn);
+ 709  0250 ae0001        	ldw	x,#1
+ 710  0253 7b03          	ld	a,(OFST+1,sp)
+ 711  0255 4d            	tnz	a
+ 712  0256 2704          	jreq	L62
+ 713  0258               L03:
+ 714  0258 58            	sllw	x
+ 715  0259 4a            	dec	a
+ 716  025a 26fc          	jrne	L03
+ 717  025c               L62:
+ 718  025c 53            	cplw	x
+ 719  025d 01            	rrwa	x,a
+ 720  025e b403          	and	a,L5_sock_io_mode+1
+ 721  0260 01            	rrwa	x,a
+ 722  0261 b402          	and	a,L5_sock_io_mode
+ 723  0263 01            	rrwa	x,a
+ 724  0264 bf02          	ldw	L5_sock_io_mode,x
+ 725                     ; 85     sock_is_sending &= ~(1 << sn);
+ 727  0266 ae0001        	ldw	x,#1
+ 728  0269 7b03          	ld	a,(OFST+1,sp)
+ 729  026b 4d            	tnz	a
+ 730  026c 2704          	jreq	L23
+ 731  026e               L43:
+ 732  026e 58            	sllw	x
+ 733  026f 4a            	dec	a
+ 734  0270 26fc          	jrne	L43
+ 735  0272               L23:
+ 736  0272 53            	cplw	x
+ 737  0273 01            	rrwa	x,a
+ 738  0274 b405          	and	a,L7_sock_is_sending+1
+ 739  0276 01            	rrwa	x,a
+ 740  0277 b404          	and	a,L7_sock_is_sending
+ 741  0279 01            	rrwa	x,a
+ 742  027a bf04          	ldw	L7_sock_is_sending,x
+ 743                     ; 86     sock_remained_size[sn] = 0;
+ 745  027c 7b03          	ld	a,(OFST+1,sp)
+ 746  027e 5f            	clrw	x
+ 747  027f 97            	ld	xl,a
+ 748  0280 58            	sllw	x
+ 749  0281 905f          	clrw	y
+ 750  0283 ef06          	ldw	(L11_sock_remained_size,x),y
+ 751                     ; 87     sock_pack_info[sn] = 0;
+ 753  0285 7b03          	ld	a,(OFST+1,sp)
+ 754  0287 5f            	clrw	x
+ 755  0288 97            	ld	xl,a
+ 756  0289 6f16          	clr	(_sock_pack_info,x)
+ 757                     ; 88     WAIT_WHILE(getSn_SR(sn) != SOCK_CLOSED, SOCKERR_TIMEOUT);
+ 759  028b ae0bb8        	ldw	x,#3000
+ 760  028e 1f01          	ldw	(OFST-1,sp),x
+ 763  0290 200f          	jra	L362
+ 764  0292               L752:
+ 767  0292 1e01          	ldw	x,(OFST-1,sp)
+ 768  0294 1d0001        	subw	x,#1
+ 769  0297 1f01          	ldw	(OFST-1,sp),x
+ 771  0299 2606          	jrne	L362
+ 774  029b a6f3          	ld	a,#243
+ 776  029d ac140214      	jpf	L63
+ 777  02a1               L362:
+ 780  02a1 7b03          	ld	a,(OFST+1,sp)
+ 781  02a3 97            	ld	xl,a
+ 782  02a4 a604          	ld	a,#4
+ 783  02a6 42            	mul	x,a
+ 784  02a7 58            	sllw	x
+ 785  02a8 58            	sllw	x
+ 786  02a9 58            	sllw	x
+ 787  02aa 1c0308        	addw	x,#776
+ 788  02ad cd0000        	call	c_itolx
+ 790  02b0 be02          	ldw	x,c_lreg+2
+ 791  02b2 89            	pushw	x
+ 792  02b3 be00          	ldw	x,c_lreg
+ 793  02b5 89            	pushw	x
+ 794  02b6 cd0000        	call	_WIZCHIP_READ
+ 796  02b9 5b04          	addw	sp,#4
+ 797  02bb 4d            	tnz	a
+ 798  02bc 26d4          	jrne	L752
+ 799                     ; 89     return SOCK_OK;
+ 801  02be a601          	ld	a,#1
+ 803  02c0 ac140214      	jpf	L63
+ 849                     ; 92 int8_t listen(uint8_t sn) {
+ 850                     	switch	.text
+ 851  02c4               _listen:
+ 853  02c4 88            	push	a
+ 854  02c5 89            	pushw	x
+ 855       00000002      OFST:	set	2
+ 858                     ; 93     CHECK_SOCKNUM();
+ 860  02c6 7b03          	ld	a,(OFST+1,sp)
+ 861  02c8 a108          	cp	a,#8
+ 862  02ca 2504          	jrult	L123
+ 865  02cc a6ff          	ld	a,#255
+ 867  02ce 2022          	jra	L24
+ 868  02d0               L123:
+ 869                     ; 94     CHECK_SOCKMODE(Sn_MR_TCP);
+ 871  02d0 7b03          	ld	a,(OFST+1,sp)
+ 872  02d2 97            	ld	xl,a
+ 873  02d3 a604          	ld	a,#4
+ 874  02d5 42            	mul	x,a
+ 875  02d6 58            	sllw	x
+ 876  02d7 58            	sllw	x
+ 877  02d8 58            	sllw	x
+ 878  02d9 1c0008        	addw	x,#8
+ 879  02dc cd0000        	call	c_itolx
+ 881  02df be02          	ldw	x,c_lreg+2
+ 882  02e1 89            	pushw	x
+ 883  02e2 be00          	ldw	x,c_lreg
+ 884  02e4 89            	pushw	x
+ 885  02e5 cd0000        	call	_WIZCHIP_READ
+ 887  02e8 5b04          	addw	sp,#4
+ 888  02ea a40f          	and	a,#15
+ 889  02ec a101          	cp	a,#1
+ 890  02ee 2705          	jreq	L723
+ 893  02f0 a6fb          	ld	a,#251
+ 895  02f2               L24:
+ 897  02f2 5b03          	addw	sp,#3
+ 898  02f4 81            	ret
+ 899  02f5               L723:
+ 900                     ; 95     CHECK_SOCKINIT();
+ 902  02f5 7b03          	ld	a,(OFST+1,sp)
+ 903  02f7 97            	ld	xl,a
+ 904  02f8 a604          	ld	a,#4
+ 905  02fa 42            	mul	x,a
+ 906  02fb 58            	sllw	x
+ 907  02fc 58            	sllw	x
+ 908  02fd 58            	sllw	x
+ 909  02fe 1c0308        	addw	x,#776
+ 910  0301 cd0000        	call	c_itolx
+ 912  0304 be02          	ldw	x,c_lreg+2
+ 913  0306 89            	pushw	x
+ 914  0307 be00          	ldw	x,c_lreg
+ 915  0309 89            	pushw	x
+ 916  030a cd0000        	call	_WIZCHIP_READ
+ 918  030d 5b04          	addw	sp,#4
+ 919  030f a113          	cp	a,#19
+ 920  0311 2704          	jreq	L333
+ 923  0313 a6fd          	ld	a,#253
+ 925  0315 20db          	jra	L24
+ 926  0317               L333:
+ 927                     ; 96     setSn_CR(sn, Sn_CR_LISTEN);
+ 929  0317 4b02          	push	#2
+ 930  0319 7b04          	ld	a,(OFST+2,sp)
+ 931  031b 97            	ld	xl,a
+ 932  031c a604          	ld	a,#4
+ 933  031e 42            	mul	x,a
+ 934  031f 58            	sllw	x
+ 935  0320 58            	sllw	x
+ 936  0321 58            	sllw	x
+ 937  0322 1c0108        	addw	x,#264
+ 938  0325 cd0000        	call	c_itolx
+ 940  0328 be02          	ldw	x,c_lreg+2
+ 941  032a 89            	pushw	x
+ 942  032b be00          	ldw	x,c_lreg
+ 943  032d 89            	pushw	x
+ 944  032e cd0000        	call	_WIZCHIP_WRITE
+ 946  0331 5b05          	addw	sp,#5
+ 947                     ; 97     WAIT_WHILE(getSn_CR(sn), SOCKERR_TIMEOUT);
+ 949  0333 ae0bb8        	ldw	x,#3000
+ 950  0336 1f01          	ldw	(OFST-1,sp),x
+ 953  0338 200d          	jra	L543
+ 954  033a               L143:
+ 957  033a 1e01          	ldw	x,(OFST-1,sp)
+ 958  033c 1d0001        	subw	x,#1
+ 959  033f 1f01          	ldw	(OFST-1,sp),x
+ 961  0341 2604          	jrne	L543
+ 964  0343 a6f3          	ld	a,#243
+ 966  0345 20ab          	jra	L24
+ 967  0347               L543:
+ 970  0347 7b03          	ld	a,(OFST+1,sp)
+ 971  0349 97            	ld	xl,a
+ 972  034a a604          	ld	a,#4
+ 973  034c 42            	mul	x,a
+ 974  034d 58            	sllw	x
+ 975  034e 58            	sllw	x
+ 976  034f 58            	sllw	x
+ 977  0350 1c0108        	addw	x,#264
+ 978  0353 cd0000        	call	c_itolx
+ 980  0356 be02          	ldw	x,c_lreg+2
+ 981  0358 89            	pushw	x
+ 982  0359 be00          	ldw	x,c_lreg
+ 983  035b 89            	pushw	x
+ 984  035c cd0000        	call	_WIZCHIP_READ
+ 986  035f 5b04          	addw	sp,#4
+ 987  0361 4d            	tnz	a
+ 988  0362 26d6          	jrne	L143
+ 990  0364 2009          	jra	L553
+ 991  0366               L353:
+ 992                     ; 99         close(sn);
+ 994  0366 7b03          	ld	a,(OFST+1,sp)
+ 995  0368 cd01da        	call	_close
+ 997                     ; 100         return SOCKERR_SOCKCLOSED;
+ 999  036b a6fc          	ld	a,#252
+1001  036d 2083          	jra	L24
+1002  036f               L553:
+1003                     ; 98     while(getSn_SR(sn) != SOCK_LISTEN) {
+1005  036f 7b03          	ld	a,(OFST+1,sp)
+1006  0371 97            	ld	xl,a
+1007  0372 a604          	ld	a,#4
+1008  0374 42            	mul	x,a
+1009  0375 58            	sllw	x
+1010  0376 58            	sllw	x
+1011  0377 58            	sllw	x
+1012  0378 1c0308        	addw	x,#776
+1013  037b cd0000        	call	c_itolx
+1015  037e be02          	ldw	x,c_lreg+2
+1016  0380 89            	pushw	x
+1017  0381 be00          	ldw	x,c_lreg
+1018  0383 89            	pushw	x
+1019  0384 cd0000        	call	_WIZCHIP_READ
+1021  0387 5b04          	addw	sp,#4
+1022  0389 a114          	cp	a,#20
+1023  038b 26d9          	jrne	L353
+1024                     ; 102     return SOCK_OK;
+1026  038d a601          	ld	a,#1
+1028  038f acf202f2      	jpf	L24
+1085                     ; 106 int8_t disconnect(uint8_t sn)
+1085                     ; 107 {
+1086                     	switch	.text
+1087  0393               _disconnect:
+1089  0393 88            	push	a
+1090  0394 5206          	subw	sp,#6
+1091       00000006      OFST:	set	6
+1094                     ; 109    CHECK_SOCKNUM();
+1096  0396 7b07          	ld	a,(OFST+1,sp)
+1097  0398 a108          	cp	a,#8
+1098  039a 2504          	jrult	L514
+1101  039c a6ff          	ld	a,#255
+1103  039e 2022          	jra	L65
+1104  03a0               L514:
+1105                     ; 110    CHECK_SOCKMODE(Sn_MR_TCP);
+1107  03a0 7b07          	ld	a,(OFST+1,sp)
+1108  03a2 97            	ld	xl,a
+1109  03a3 a604          	ld	a,#4
+1110  03a5 42            	mul	x,a
+1111  03a6 58            	sllw	x
+1112  03a7 58            	sllw	x
+1113  03a8 58            	sllw	x
+1114  03a9 1c0008        	addw	x,#8
+1115  03ac cd0000        	call	c_itolx
+1117  03af be02          	ldw	x,c_lreg+2
+1118  03b1 89            	pushw	x
+1119  03b2 be00          	ldw	x,c_lreg
+1120  03b4 89            	pushw	x
+1121  03b5 cd0000        	call	_WIZCHIP_READ
+1123  03b8 5b04          	addw	sp,#4
+1124  03ba a40f          	and	a,#15
+1125  03bc a101          	cp	a,#1
+1126  03be 2705          	jreq	L124
+1129  03c0 a6fb          	ld	a,#251
+1131  03c2               L65:
+1133  03c2 5b07          	addw	sp,#7
+1134  03c4 81            	ret
+1135  03c5               L124:
+1136                     ; 111 	setSn_CR(sn,Sn_CR_DISCON);
+1138  03c5 4b08          	push	#8
+1139  03c7 7b08          	ld	a,(OFST+2,sp)
+1140  03c9 97            	ld	xl,a
+1141  03ca a604          	ld	a,#4
+1142  03cc 42            	mul	x,a
+1143  03cd 58            	sllw	x
+1144  03ce 58            	sllw	x
+1145  03cf 58            	sllw	x
+1146  03d0 1c0108        	addw	x,#264
+1147  03d3 cd0000        	call	c_itolx
+1149  03d6 be02          	ldw	x,c_lreg+2
+1150  03d8 89            	pushw	x
+1151  03d9 be00          	ldw	x,c_lreg
+1152  03db 89            	pushw	x
+1153  03dc cd0000        	call	_WIZCHIP_WRITE
+1155  03df 5b05          	addw	sp,#5
+1156                     ; 113 	WAIT_WHILE(getSn_CR(sn), SOCKERR_TIMEOUT);
+1158  03e1 ae0bb8        	ldw	x,#3000
+1159  03e4 1f01          	ldw	(OFST-5,sp),x
+1162  03e6 200d          	jra	L334
+1163  03e8               L724:
+1166  03e8 1e01          	ldw	x,(OFST-5,sp)
+1167  03ea 1d0001        	subw	x,#1
+1168  03ed 1f01          	ldw	(OFST-5,sp),x
+1170  03ef 2604          	jrne	L334
+1173  03f1 a6f3          	ld	a,#243
+1175  03f3 20cd          	jra	L65
+1176  03f5               L334:
+1179  03f5 7b07          	ld	a,(OFST+1,sp)
+1180  03f7 97            	ld	xl,a
+1181  03f8 a604          	ld	a,#4
+1182  03fa 42            	mul	x,a
+1183  03fb 58            	sllw	x
+1184  03fc 58            	sllw	x
+1185  03fd 58            	sllw	x
+1186  03fe 1c0108        	addw	x,#264
+1187  0401 cd0000        	call	c_itolx
+1189  0404 be02          	ldw	x,c_lreg+2
+1190  0406 89            	pushw	x
+1191  0407 be00          	ldw	x,c_lreg
+1192  0409 89            	pushw	x
+1193  040a cd0000        	call	_WIZCHIP_READ
+1195  040d 5b04          	addw	sp,#4
+1196  040f 4d            	tnz	a
+1197  0410 26d6          	jrne	L724
+1198                     ; 114 	sock_is_sending &= ~(1<<sn);
+1200  0412 ae0001        	ldw	x,#1
+1201  0415 7b07          	ld	a,(OFST+1,sp)
+1202  0417 4d            	tnz	a
+1203  0418 2704          	jreq	L64
+1204  041a               L05:
+1205  041a 58            	sllw	x
+1206  041b 4a            	dec	a
+1207  041c 26fc          	jrne	L05
+1208  041e               L64:
+1209  041e 53            	cplw	x
+1210  041f 01            	rrwa	x,a
+1211  0420 b405          	and	a,L7_sock_is_sending+1
+1212  0422 01            	rrwa	x,a
+1213  0423 b404          	and	a,L7_sock_is_sending
+1214  0425 01            	rrwa	x,a
+1215  0426 bf04          	ldw	L7_sock_is_sending,x
+1216                     ; 115    if(sock_io_mode & (1<<sn)) return SOCK_BUSY;
+1218  0428 ae0001        	ldw	x,#1
+1219  042b 7b07          	ld	a,(OFST+1,sp)
+1220  042d 4d            	tnz	a
+1221  042e 2704          	jreq	L25
+1222  0430               L45:
+1223  0430 58            	sllw	x
+1224  0431 4a            	dec	a
+1225  0432 26fc          	jrne	L45
+1226  0434               L25:
+1227  0434 01            	rrwa	x,a
+1228  0435 b403          	and	a,L5_sock_io_mode+1
+1229  0437 01            	rrwa	x,a
+1230  0438 b402          	and	a,L5_sock_io_mode
+1231  043a 01            	rrwa	x,a
+1232  043b a30000        	cpw	x,#0
+1233  043e 2705          	jreq	L144
+1236  0440 4f            	clr	a
+1238  0441 acc203c2      	jpf	L65
+1239  0445               L144:
+1240                     ; 116 	wt = 200000UL; /* backstop in case Sn_IR_TIMEOUT itself can't be read back (SPI noise) */
+1242  0445 ae0d40        	ldw	x,#3392
+1243  0448 1f05          	ldw	(OFST-1,sp),x
+1244  044a ae0003        	ldw	x,#3
+1245  044d 1f03          	ldw	(OFST-3,sp),x
+1248  044f 2048          	jra	L744
+1249  0451               L344:
+1250                     ; 119 	   if(getSn_IR(sn) & Sn_IR_TIMEOUT)
+1252  0451 7b07          	ld	a,(OFST+1,sp)
+1253  0453 97            	ld	xl,a
+1254  0454 a604          	ld	a,#4
+1255  0456 42            	mul	x,a
+1256  0457 58            	sllw	x
+1257  0458 58            	sllw	x
+1258  0459 58            	sllw	x
+1259  045a 1c0208        	addw	x,#520
+1260  045d cd0000        	call	c_itolx
+1262  0460 be02          	ldw	x,c_lreg+2
+1263  0462 89            	pushw	x
+1264  0463 be00          	ldw	x,c_lreg
+1265  0465 89            	pushw	x
+1266  0466 cd0000        	call	_WIZCHIP_READ
+1268  0469 5b04          	addw	sp,#4
+1269  046b a41f          	and	a,#31
+1270  046d a508          	bcp	a,#8
+1271  046f 270b          	jreq	L354
+1272                     ; 121 	      close(sn);
+1274  0471 7b07          	ld	a,(OFST+1,sp)
+1275  0473 cd01da        	call	_close
+1277                     ; 122 	      return SOCKERR_TIMEOUT;
+1279  0476 a6f3          	ld	a,#243
+1281  0478 acc203c2      	jpf	L65
+1282  047c               L354:
+1283                     ; 124 	   if(--wt == 0)
+1285  047c 96            	ldw	x,sp
+1286  047d 1c0003        	addw	x,#OFST-3
+1287  0480 a601          	ld	a,#1
+1288  0482 cd0000        	call	c_lgsbc
+1291  0485 96            	ldw	x,sp
+1292  0486 1c0003        	addw	x,#OFST-3
+1293  0489 cd0000        	call	c_lzmp
+1295  048c 260b          	jrne	L744
+1296                     ; 126 	      close(sn);
+1298  048e 7b07          	ld	a,(OFST+1,sp)
+1299  0490 cd01da        	call	_close
+1301                     ; 127 	      return SOCKERR_TIMEOUT;
+1303  0493 a6f3          	ld	a,#243
+1305  0495 acc203c2      	jpf	L65
+1306  0499               L744:
+1307                     ; 117 	while(getSn_SR(sn) != SOCK_CLOSED)
+1309  0499 7b07          	ld	a,(OFST+1,sp)
+1310  049b 97            	ld	xl,a
+1311  049c a604          	ld	a,#4
+1312  049e 42            	mul	x,a
+1313  049f 58            	sllw	x
+1314  04a0 58            	sllw	x
+1315  04a1 58            	sllw	x
+1316  04a2 1c0308        	addw	x,#776
+1317  04a5 cd0000        	call	c_itolx
+1319  04a8 be02          	ldw	x,c_lreg+2
+1320  04aa 89            	pushw	x
+1321  04ab be00          	ldw	x,c_lreg
+1322  04ad 89            	pushw	x
+1323  04ae cd0000        	call	_WIZCHIP_READ
+1325  04b1 5b04          	addw	sp,#4
+1326  04b3 4d            	tnz	a
+1327  04b4 269b          	jrne	L344
+1328                     ; 130 	return SOCK_OK;
+1330  04b6 a601          	ld	a,#1
+1332  04b8 acc203c2      	jpf	L65
+1428                     ; 133 int32_t send(uint8_t sn, uint8_t * buf, uint16_t len)
+1428                     ; 134 {
+1429                     	switch	.text
+1430  04bc               _send:
+1432  04bc 88            	push	a
+1433  04bd 5205          	subw	sp,#5
+1434       00000005      OFST:	set	5
+1437                     ; 135    uint8_t tmp=0;
+1439                     ; 136    uint16_t freesize=0;
+1441                     ; 138    CHECK_SOCKNUM();
+1443  04bf 7b06          	ld	a,(OFST+1,sp)
+1444  04c1 a108          	cp	a,#8
+1445  04c3 250c          	jrult	L335
+1448  04c5 aeffff        	ldw	x,#65535
+1449  04c8 bf02          	ldw	c_lreg+2,x
+1450  04ca aeffff        	ldw	x,#-1
+1451  04cd bf00          	ldw	c_lreg,x
+1453  04cf 202a          	jra	L201
+1454  04d1               L335:
+1455                     ; 139    CHECK_SOCKMODE(Sn_MR_TCP);
+1457  04d1 7b06          	ld	a,(OFST+1,sp)
+1458  04d3 97            	ld	xl,a
+1459  04d4 a604          	ld	a,#4
+1460  04d6 42            	mul	x,a
+1461  04d7 58            	sllw	x
+1462  04d8 58            	sllw	x
+1463  04d9 58            	sllw	x
+1464  04da 1c0008        	addw	x,#8
+1465  04dd cd0000        	call	c_itolx
+1467  04e0 be02          	ldw	x,c_lreg+2
+1468  04e2 89            	pushw	x
+1469  04e3 be00          	ldw	x,c_lreg
+1470  04e5 89            	pushw	x
+1471  04e6 cd0000        	call	_WIZCHIP_READ
+1473  04e9 5b04          	addw	sp,#4
+1474  04eb a40f          	and	a,#15
+1475  04ed a101          	cp	a,#1
+1476  04ef 270d          	jreq	L145
+1479  04f1 aefffb        	ldw	x,#65531
+1480  04f4 bf02          	ldw	c_lreg+2,x
+1481  04f6 aeffff        	ldw	x,#-1
+1482  04f9 bf00          	ldw	c_lreg,x
+1484  04fb               L201:
+1486  04fb 5b06          	addw	sp,#6
+1487  04fd 81            	ret
+1488  04fe               L145:
+1489                     ; 140    CHECK_SOCKDATA();
+1491  04fe 1e0b          	ldw	x,(OFST+6,sp)
+1492  0500 260c          	jrne	L545
+1495  0502 aefff2        	ldw	x,#65522
+1496  0505 bf02          	ldw	c_lreg+2,x
+1497  0507 aeffff        	ldw	x,#-1
+1498  050a bf00          	ldw	c_lreg,x
+1500  050c 20ed          	jra	L201
+1501  050e               L545:
+1502                     ; 141    tmp = getSn_SR(sn);
+1504  050e 7b06          	ld	a,(OFST+1,sp)
+1505  0510 97            	ld	xl,a
+1506  0511 a604          	ld	a,#4
+1507  0513 42            	mul	x,a
+1508  0514 58            	sllw	x
+1509  0515 58            	sllw	x
+1510  0516 58            	sllw	x
+1511  0517 1c0308        	addw	x,#776
+1512  051a cd0000        	call	c_itolx
+1514  051d be02          	ldw	x,c_lreg+2
+1515  051f 89            	pushw	x
+1516  0520 be00          	ldw	x,c_lreg
+1517  0522 89            	pushw	x
+1518  0523 cd0000        	call	_WIZCHIP_READ
+1520  0526 5b04          	addw	sp,#4
+1521  0528 6b03          	ld	(OFST-2,sp),a
+1523                     ; 142    if(tmp != SOCK_ESTABLISHED && tmp != SOCK_CLOSE_WAIT) return SOCKERR_SOCKSTATUS;
+1525  052a 7b03          	ld	a,(OFST-2,sp)
+1526  052c a117          	cp	a,#23
+1527  052e 2712          	jreq	L745
+1529  0530 7b03          	ld	a,(OFST-2,sp)
+1530  0532 a11c          	cp	a,#28
+1531  0534 270c          	jreq	L745
+1534  0536 aefff9        	ldw	x,#65529
+1535  0539 bf02          	ldw	c_lreg+2,x
+1536  053b aeffff        	ldw	x,#-1
+1537  053e bf00          	ldw	c_lreg,x
+1539  0540 20b9          	jra	L201
+1540  0542               L745:
+1541                     ; 143    if( sock_is_sending & (1<<sn) )
+1543  0542 ae0001        	ldw	x,#1
+1544  0545 7b06          	ld	a,(OFST+1,sp)
+1545  0547 4d            	tnz	a
+1546  0548 2704          	jreq	L26
+1547  054a               L46:
+1548  054a 58            	sllw	x
+1549  054b 4a            	dec	a
+1550  054c 26fc          	jrne	L46
+1551  054e               L26:
+1552  054e 01            	rrwa	x,a
+1553  054f b405          	and	a,L7_sock_is_sending+1
+1554  0551 01            	rrwa	x,a
+1555  0552 b404          	and	a,L7_sock_is_sending
+1556  0554 01            	rrwa	x,a
+1557  0555 a30000        	cpw	x,#0
+1558  0558 2603          	jrne	L401
+1559  055a cc05dc        	jp	L155
+1560  055d               L401:
+1561                     ; 145       tmp = getSn_IR(sn);
+1563  055d 7b06          	ld	a,(OFST+1,sp)
+1564  055f 97            	ld	xl,a
+1565  0560 a604          	ld	a,#4
+1566  0562 42            	mul	x,a
+1567  0563 58            	sllw	x
+1568  0564 58            	sllw	x
+1569  0565 58            	sllw	x
+1570  0566 1c0208        	addw	x,#520
+1571  0569 cd0000        	call	c_itolx
+1573  056c be02          	ldw	x,c_lreg+2
+1574  056e 89            	pushw	x
+1575  056f be00          	ldw	x,c_lreg
+1576  0571 89            	pushw	x
+1577  0572 cd0000        	call	_WIZCHIP_READ
+1579  0575 5b04          	addw	sp,#4
+1580  0577 a41f          	and	a,#31
+1581  0579 6b03          	ld	(OFST-2,sp),a
+1583                     ; 146       if(tmp & Sn_IR_SENDOK)
+1585  057b 7b03          	ld	a,(OFST-2,sp)
+1586  057d a510          	bcp	a,#16
+1587  057f 2734          	jreq	L355
+1588                     ; 148          setSn_IR(sn, Sn_IR_SENDOK);
+1590  0581 4b10          	push	#16
+1591  0583 7b07          	ld	a,(OFST+2,sp)
+1592  0585 97            	ld	xl,a
+1593  0586 a604          	ld	a,#4
+1594  0588 42            	mul	x,a
+1595  0589 58            	sllw	x
+1596  058a 58            	sllw	x
+1597  058b 58            	sllw	x
+1598  058c 1c0208        	addw	x,#520
+1599  058f cd0000        	call	c_itolx
+1601  0592 be02          	ldw	x,c_lreg+2
+1602  0594 89            	pushw	x
+1603  0595 be00          	ldw	x,c_lreg
+1604  0597 89            	pushw	x
+1605  0598 cd0000        	call	_WIZCHIP_WRITE
+1607  059b 5b05          	addw	sp,#5
+1608                     ; 151          sock_is_sending &= ~(1<<sn);         
+1610  059d ae0001        	ldw	x,#1
+1611  05a0 7b06          	ld	a,(OFST+1,sp)
+1612  05a2 4d            	tnz	a
+1613  05a3 2704          	jreq	L66
+1614  05a5               L07:
+1615  05a5 58            	sllw	x
+1616  05a6 4a            	dec	a
+1617  05a7 26fc          	jrne	L07
+1618  05a9               L66:
+1619  05a9 53            	cplw	x
+1620  05aa 01            	rrwa	x,a
+1621  05ab b405          	and	a,L7_sock_is_sending+1
+1622  05ad 01            	rrwa	x,a
+1623  05ae b404          	and	a,L7_sock_is_sending
+1624  05b0 01            	rrwa	x,a
+1625  05b1 bf04          	ldw	L7_sock_is_sending,x
+1627  05b3 2027          	jra	L155
+1628  05b5               L355:
+1629                     ; 153       else if(tmp & Sn_IR_TIMEOUT)
+1631  05b5 7b03          	ld	a,(OFST-2,sp)
+1632  05b7 a508          	bcp	a,#8
+1633  05b9 2713          	jreq	L755
+1634                     ; 155          close(sn);
+1636  05bb 7b06          	ld	a,(OFST+1,sp)
+1637  05bd cd01da        	call	_close
+1639                     ; 156          return SOCKERR_TIMEOUT;
+1641  05c0 aefff3        	ldw	x,#65523
+1642  05c3 bf02          	ldw	c_lreg+2,x
+1643  05c5 aeffff        	ldw	x,#-1
+1644  05c8 bf00          	ldw	c_lreg,x
+1646  05ca acfb04fb      	jpf	L201
+1647  05ce               L755:
+1648                     ; 158       else return SOCK_BUSY;
+1650  05ce ae0000        	ldw	x,#0
+1651  05d1 bf02          	ldw	c_lreg+2,x
+1652  05d3 ae0000        	ldw	x,#0
+1653  05d6 bf00          	ldw	c_lreg,x
+1655  05d8 acfb04fb      	jpf	L201
+1656  05dc               L155:
+1657                     ; 160    freesize = getSn_TxMAX(sn);
+1659  05dc 7b06          	ld	a,(OFST+1,sp)
+1660  05de 97            	ld	xl,a
+1661  05df a604          	ld	a,#4
+1662  05e1 42            	mul	x,a
+1663  05e2 58            	sllw	x
+1664  05e3 58            	sllw	x
+1665  05e4 58            	sllw	x
+1666  05e5 1c1f08        	addw	x,#7944
+1667  05e8 cd0000        	call	c_itolx
+1669  05eb be02          	ldw	x,c_lreg+2
+1670  05ed 89            	pushw	x
+1671  05ee be00          	ldw	x,c_lreg
+1672  05f0 89            	pushw	x
+1673  05f1 cd0000        	call	_WIZCHIP_READ
+1675  05f4 5b04          	addw	sp,#4
+1676  05f6 5f            	clrw	x
+1677  05f7 97            	ld	xl,a
+1678  05f8 4f            	clr	a
+1679  05f9 02            	rlwa	x,a
+1680  05fa 58            	sllw	x
+1681  05fb 58            	sllw	x
+1682  05fc 1f04          	ldw	(OFST-1,sp),x
+1684                     ; 161    if (len > freesize) len = freesize; // check size not to exceed MAX size.
+1686  05fe 1e0b          	ldw	x,(OFST+6,sp)
+1687  0600 1304          	cpw	x,(OFST-1,sp)
+1688  0602 2304          	jrule	L365
+1691  0604 1e04          	ldw	x,(OFST-1,sp)
+1692  0606 1f0b          	ldw	(OFST+6,sp),x
+1693  0608               L365:
+1694                     ; 163       uint16_t wait = WIZ_REG_TIMEOUT; /* peer stopped reading -> don't wait forever for TX space */
+1696  0608 ae0bb8        	ldw	x,#3000
+1697  060b 1f01          	ldw	(OFST-4,sp),x
+1699  060d               L565:
+1700                     ; 166          freesize = getSn_TX_FSR(sn);
+1702  060d 7b06          	ld	a,(OFST+1,sp)
+1703  060f cd0000        	call	_getSn_TX_FSR
+1705  0612 1f04          	ldw	(OFST-1,sp),x
+1707                     ; 167          tmp = getSn_SR(sn);
+1709  0614 7b06          	ld	a,(OFST+1,sp)
+1710  0616 97            	ld	xl,a
+1711  0617 a604          	ld	a,#4
+1712  0619 42            	mul	x,a
+1713  061a 58            	sllw	x
+1714  061b 58            	sllw	x
+1715  061c 58            	sllw	x
+1716  061d 1c0308        	addw	x,#776
+1717  0620 cd0000        	call	c_itolx
+1719  0623 be02          	ldw	x,c_lreg+2
+1720  0625 89            	pushw	x
+1721  0626 be00          	ldw	x,c_lreg
+1722  0628 89            	pushw	x
+1723  0629 cd0000        	call	_WIZCHIP_READ
+1725  062c 5b04          	addw	sp,#4
+1726  062e 6b03          	ld	(OFST-2,sp),a
+1728                     ; 168          if ((tmp != SOCK_ESTABLISHED) && (tmp != SOCK_CLOSE_WAIT))
+1730  0630 7b03          	ld	a,(OFST-2,sp)
+1731  0632 a117          	cp	a,#23
+1732  0634 2719          	jreq	L175
+1734  0636 7b03          	ld	a,(OFST-2,sp)
+1735  0638 a11c          	cp	a,#28
+1736  063a 2713          	jreq	L175
+1737                     ; 170             close(sn);
+1739  063c 7b06          	ld	a,(OFST+1,sp)
+1740  063e cd01da        	call	_close
+1742                     ; 171             return SOCKERR_SOCKSTATUS;
+1744  0641 aefff9        	ldw	x,#65529
+1745  0644 bf02          	ldw	c_lreg+2,x
+1746  0646 aeffff        	ldw	x,#-1
+1747  0649 bf00          	ldw	c_lreg,x
+1749  064b acfb04fb      	jpf	L201
+1750  064f               L175:
+1751                     ; 173          if( (sock_io_mode & (1<<sn)) && (len > freesize) ) return SOCK_BUSY;
+1753  064f ae0001        	ldw	x,#1
+1754  0652 7b06          	ld	a,(OFST+1,sp)
+1755  0654 4d            	tnz	a
+1756  0655 2704          	jreq	L27
+1757  0657               L47:
+1758  0657 58            	sllw	x
+1759  0658 4a            	dec	a
+1760  0659 26fc          	jrne	L47
+1761  065b               L27:
+1762  065b 01            	rrwa	x,a
+1763  065c b403          	and	a,L5_sock_io_mode+1
+1764  065e 01            	rrwa	x,a
+1765  065f b402          	and	a,L5_sock_io_mode
+1766  0661 01            	rrwa	x,a
+1767  0662 a30000        	cpw	x,#0
+1768  0665 2714          	jreq	L375
+1770  0667 1e0b          	ldw	x,(OFST+6,sp)
+1771  0669 1304          	cpw	x,(OFST-1,sp)
+1772  066b 230e          	jrule	L375
+1775  066d ae0000        	ldw	x,#0
+1776  0670 bf02          	ldw	c_lreg+2,x
+1777  0672 ae0000        	ldw	x,#0
+1778  0675 bf00          	ldw	c_lreg,x
+1780  0677 acfb04fb      	jpf	L201
+1781  067b               L375:
+1782                     ; 174          if(len <= freesize) break;
+1784  067b 1e0b          	ldw	x,(OFST+6,sp)
+1785  067d 1304          	cpw	x,(OFST-1,sp)
+1786  067f 2230          	jrugt	L575
+1788                     ; 182    wiz_send_data(sn, buf, len);
+1790  0681 1e0b          	ldw	x,(OFST+6,sp)
+1791  0683 89            	pushw	x
+1792  0684 1e0b          	ldw	x,(OFST+6,sp)
+1793  0686 89            	pushw	x
+1794  0687 7b0a          	ld	a,(OFST+5,sp)
+1795  0689 cd0000        	call	_wiz_send_data
+1797  068c 5b04          	addw	sp,#4
+1798                     ; 184    setSn_CR(sn,Sn_CR_SEND);
+1800  068e 4b20          	push	#32
+1801  0690 7b07          	ld	a,(OFST+2,sp)
+1802  0692 97            	ld	xl,a
+1803  0693 a604          	ld	a,#4
+1804  0695 42            	mul	x,a
+1805  0696 58            	sllw	x
+1806  0697 58            	sllw	x
+1807  0698 58            	sllw	x
+1808  0699 1c0108        	addw	x,#264
+1809  069c cd0000        	call	c_itolx
+1811  069f be02          	ldw	x,c_lreg+2
+1812  06a1 89            	pushw	x
+1813  06a2 be00          	ldw	x,c_lreg
+1814  06a4 89            	pushw	x
+1815  06a5 cd0000        	call	_WIZCHIP_WRITE
+1817  06a8 5b05          	addw	sp,#5
+1818                     ; 186    WAIT_WHILE(getSn_CR(sn), SOCKERR_TIMEOUT);
+1820  06aa ae0bb8        	ldw	x,#3000
+1821  06ad 1f04          	ldw	(OFST-1,sp),x
+1824  06af 2036          	jra	L116
+1825  06b1               L575:
+1826                     ; 175          if(--wait == 0)
+1828  06b1 1e01          	ldw	x,(OFST-4,sp)
+1829  06b3 1d0001        	subw	x,#1
+1830  06b6 1f01          	ldw	(OFST-4,sp),x
+1832  06b8 2703          	jreq	L601
+1833  06ba cc060d        	jp	L565
+1834  06bd               L601:
+1835                     ; 177             close(sn);
+1837  06bd 7b06          	ld	a,(OFST+1,sp)
+1838  06bf cd01da        	call	_close
+1840                     ; 178             return SOCKERR_TIMEOUT;
+1842  06c2 aefff3        	ldw	x,#65523
+1843  06c5 bf02          	ldw	c_lreg+2,x
+1844  06c7 aeffff        	ldw	x,#-1
+1845  06ca bf00          	ldw	c_lreg,x
+1847  06cc acfb04fb      	jpf	L201
+1848  06d0               L506:
+1849                     ; 186    WAIT_WHILE(getSn_CR(sn), SOCKERR_TIMEOUT);
+1851  06d0 1e04          	ldw	x,(OFST-1,sp)
+1852  06d2 1d0001        	subw	x,#1
+1853  06d5 1f04          	ldw	(OFST-1,sp),x
+1855  06d7 260e          	jrne	L116
+1858  06d9 aefff3        	ldw	x,#65523
+1859  06dc bf02          	ldw	c_lreg+2,x
+1860  06de aeffff        	ldw	x,#-1
+1861  06e1 bf00          	ldw	c_lreg,x
+1863  06e3 acfb04fb      	jpf	L201
+1864  06e7               L116:
+1867  06e7 7b06          	ld	a,(OFST+1,sp)
+1868  06e9 97            	ld	xl,a
+1869  06ea a604          	ld	a,#4
+1870  06ec 42            	mul	x,a
+1871  06ed 58            	sllw	x
+1872  06ee 58            	sllw	x
+1873  06ef 58            	sllw	x
+1874  06f0 1c0108        	addw	x,#264
+1875  06f3 cd0000        	call	c_itolx
+1877  06f6 be02          	ldw	x,c_lreg+2
+1878  06f8 89            	pushw	x
+1879  06f9 be00          	ldw	x,c_lreg
+1880  06fb 89            	pushw	x
+1881  06fc cd0000        	call	_WIZCHIP_READ
+1883  06ff 5b04          	addw	sp,#4
+1884  0701 4d            	tnz	a
+1885  0702 26cc          	jrne	L506
+1886                     ; 187    sock_is_sending |= (1 << sn);
+1888  0704 ae0001        	ldw	x,#1
+1889  0707 7b06          	ld	a,(OFST+1,sp)
+1890  0709 4d            	tnz	a
+1891  070a 2704          	jreq	L67
+1892  070c               L001:
+1893  070c 58            	sllw	x
+1894  070d 4a            	dec	a
+1895  070e 26fc          	jrne	L001
+1896  0710               L67:
+1897  0710 01            	rrwa	x,a
+1898  0711 ba05          	or	a,L7_sock_is_sending+1
+1899  0713 01            	rrwa	x,a
+1900  0714 ba04          	or	a,L7_sock_is_sending
+1901  0716 01            	rrwa	x,a
+1902  0717 bf04          	ldw	L7_sock_is_sending,x
+1903                     ; 190    return (int32_t)len;
+1905  0719 1e0b          	ldw	x,(OFST+6,sp)
+1906  071b cd0000        	call	c_uitolx
+1909  071e acfb04fb      	jpf	L201
+2005                     ; 194 int32_t recv(uint8_t sn, uint8_t * buf, uint16_t len)
+2005                     ; 195 {
+2006                     	switch	.text
+2007  0722               _recv:
+2009  0722 88            	push	a
+2010  0723 5207          	subw	sp,#7
+2011       00000007      OFST:	set	7
+2014                     ; 196    uint8_t  tmp = 0;
+2016                     ; 197    uint16_t recvsize = 0;
+2018                     ; 198    CHECK_SOCKNUM();
+2020  0725 7b08          	ld	a,(OFST+1,sp)
+2021  0727 a108          	cp	a,#8
+2022  0729 250c          	jrult	L376
+2025  072b aeffff        	ldw	x,#65535
+2026  072e bf02          	ldw	c_lreg+2,x
+2027  0730 aeffff        	ldw	x,#-1
+2028  0733 bf00          	ldw	c_lreg,x
+2030  0735 202a          	jra	L611
+2031  0737               L376:
+2032                     ; 199    CHECK_SOCKMODE(Sn_MR_TCP);
+2034  0737 7b08          	ld	a,(OFST+1,sp)
+2035  0739 97            	ld	xl,a
+2036  073a a604          	ld	a,#4
+2037  073c 42            	mul	x,a
+2038  073d 58            	sllw	x
+2039  073e 58            	sllw	x
+2040  073f 58            	sllw	x
+2041  0740 1c0008        	addw	x,#8
+2042  0743 cd0000        	call	c_itolx
+2044  0746 be02          	ldw	x,c_lreg+2
+2045  0748 89            	pushw	x
+2046  0749 be00          	ldw	x,c_lreg
+2047  074b 89            	pushw	x
+2048  074c cd0000        	call	_WIZCHIP_READ
+2050  074f 5b04          	addw	sp,#4
+2051  0751 a40f          	and	a,#15
+2052  0753 a101          	cp	a,#1
+2053  0755 270d          	jreq	L107
+2056  0757 aefffb        	ldw	x,#65531
+2057  075a bf02          	ldw	c_lreg+2,x
+2058  075c aeffff        	ldw	x,#-1
+2059  075f bf00          	ldw	c_lreg,x
+2061  0761               L611:
+2063  0761 5b08          	addw	sp,#8
+2064  0763 81            	ret
+2065  0764               L107:
+2066                     ; 200    CHECK_SOCKDATA();
+2068  0764 1e0d          	ldw	x,(OFST+6,sp)
+2069  0766 260c          	jrne	L507
+2072  0768 aefff2        	ldw	x,#65522
+2073  076b bf02          	ldw	c_lreg+2,x
+2074  076d aeffff        	ldw	x,#-1
+2075  0770 bf00          	ldw	c_lreg,x
+2077  0772 20ed          	jra	L611
+2078  0774               L507:
+2079                     ; 202    recvsize = getSn_RxMAX(sn);
+2081  0774 7b08          	ld	a,(OFST+1,sp)
+2082  0776 97            	ld	xl,a
+2083  0777 a604          	ld	a,#4
+2084  0779 42            	mul	x,a
+2085  077a 58            	sllw	x
+2086  077b 58            	sllw	x
+2087  077c 58            	sllw	x
+2088  077d 1c1e08        	addw	x,#7688
+2089  0780 cd0000        	call	c_itolx
+2091  0783 be02          	ldw	x,c_lreg+2
+2092  0785 89            	pushw	x
+2093  0786 be00          	ldw	x,c_lreg
+2094  0788 89            	pushw	x
+2095  0789 cd0000        	call	_WIZCHIP_READ
+2097  078c 5b04          	addw	sp,#4
+2098  078e 5f            	clrw	x
+2099  078f 97            	ld	xl,a
+2100  0790 4f            	clr	a
+2101  0791 02            	rlwa	x,a
+2102  0792 58            	sllw	x
+2103  0793 58            	sllw	x
+2104  0794 1f06          	ldw	(OFST-1,sp),x
+2106                     ; 203    if(recvsize < len) len = recvsize;
+2108  0796 1e06          	ldw	x,(OFST-1,sp)
+2109  0798 130d          	cpw	x,(OFST+6,sp)
+2110  079a 2404          	jruge	L707
+2113  079c 1e06          	ldw	x,(OFST-1,sp)
+2114  079e 1f0d          	ldw	(OFST+6,sp),x
+2115  07a0               L707:
+2116                     ; 206          uint16_t wait = WIZ_REG_TIMEOUT;
+2118  07a0 ae0bb8        	ldw	x,#3000
+2119  07a3 1f03          	ldw	(OFST-4,sp),x
+2121  07a5               L117:
+2122                     ; 209             recvsize = getSn_RX_RSR(sn);
+2124  07a5 7b08          	ld	a,(OFST+1,sp)
+2125  07a7 cd0000        	call	_getSn_RX_RSR
+2127  07aa 1f06          	ldw	(OFST-1,sp),x
+2129                     ; 210             tmp = getSn_SR(sn);
+2131  07ac 7b08          	ld	a,(OFST+1,sp)
+2132  07ae 97            	ld	xl,a
+2133  07af a604          	ld	a,#4
+2134  07b1 42            	mul	x,a
+2135  07b2 58            	sllw	x
+2136  07b3 58            	sllw	x
+2137  07b4 58            	sllw	x
+2138  07b5 1c0308        	addw	x,#776
+2139  07b8 cd0000        	call	c_itolx
+2141  07bb be02          	ldw	x,c_lreg+2
+2142  07bd 89            	pushw	x
+2143  07be be00          	ldw	x,c_lreg
+2144  07c0 89            	pushw	x
+2145  07c1 cd0000        	call	_WIZCHIP_READ
+2147  07c4 5b04          	addw	sp,#4
+2148  07c6 6b05          	ld	(OFST-2,sp),a
+2150                     ; 211             if (tmp != SOCK_ESTABLISHED)
+2152  07c8 7b05          	ld	a,(OFST-2,sp)
+2153  07ca a117          	cp	a,#23
+2154  07cc 275e          	jreq	L517
+2155                     ; 213                if(tmp == SOCK_CLOSE_WAIT)
+2157  07ce 7b05          	ld	a,(OFST-2,sp)
+2158  07d0 a11c          	cp	a,#28
+2159  07d2 2645          	jrne	L717
+2160                     ; 215                   if(recvsize != 0) break;
+2162  07d4 1e06          	ldw	x,(OFST-1,sp)
+2163  07d6 2703          	jreq	L021
+2164  07d8 cc085a        	jp	L317
+2165  07db               L021:
+2168                     ; 216                   else if(getSn_TX_FSR(sn) == getSn_TxMAX(sn))
+2170  07db 7b08          	ld	a,(OFST+1,sp)
+2171  07dd 97            	ld	xl,a
+2172  07de a604          	ld	a,#4
+2173  07e0 42            	mul	x,a
+2174  07e1 58            	sllw	x
+2175  07e2 58            	sllw	x
+2176  07e3 58            	sllw	x
+2177  07e4 1c1f08        	addw	x,#7944
+2178  07e7 cd0000        	call	c_itolx
+2180  07ea be02          	ldw	x,c_lreg+2
+2181  07ec 89            	pushw	x
+2182  07ed be00          	ldw	x,c_lreg
+2183  07ef 89            	pushw	x
+2184  07f0 cd0000        	call	_WIZCHIP_READ
+2186  07f3 5b04          	addw	sp,#4
+2187  07f5 5f            	clrw	x
+2188  07f6 97            	ld	xl,a
+2189  07f7 4f            	clr	a
+2190  07f8 02            	rlwa	x,a
+2191  07f9 58            	sllw	x
+2192  07fa 58            	sllw	x
+2193  07fb 1f01          	ldw	(OFST-6,sp),x
+2195  07fd 7b08          	ld	a,(OFST+1,sp)
+2196  07ff cd0000        	call	_getSn_TX_FSR
+2198  0802 1301          	cpw	x,(OFST-6,sp)
+2199  0804 2626          	jrne	L517
+2200                     ; 218                      close(sn);
+2202  0806 7b08          	ld	a,(OFST+1,sp)
+2203  0808 cd01da        	call	_close
+2205                     ; 219                      return SOCKERR_SOCKSTATUS;
+2207  080b aefff9        	ldw	x,#65529
+2208  080e bf02          	ldw	c_lreg+2,x
+2209  0810 aeffff        	ldw	x,#-1
+2210  0813 bf00          	ldw	c_lreg,x
+2212  0815 ac610761      	jpf	L611
+2213  0819               L717:
+2214                     ; 224                   close(sn);
+2216  0819 7b08          	ld	a,(OFST+1,sp)
+2217  081b cd01da        	call	_close
+2219                     ; 225                   return SOCKERR_SOCKSTATUS;
+2221  081e aefff9        	ldw	x,#65529
+2222  0821 bf02          	ldw	c_lreg+2,x
+2223  0823 aeffff        	ldw	x,#-1
+2224  0826 bf00          	ldw	c_lreg,x
+2226  0828 ac610761      	jpf	L611
+2227  082c               L517:
+2228                     ; 228             if((sock_io_mode & (1<<sn)) && (recvsize == 0)) return SOCK_BUSY;
+2230  082c ae0001        	ldw	x,#1
+2231  082f 7b08          	ld	a,(OFST+1,sp)
+2232  0831 4d            	tnz	a
+2233  0832 2704          	jreq	L211
+2234  0834               L411:
+2235  0834 58            	sllw	x
+2236  0835 4a            	dec	a
+2237  0836 26fc          	jrne	L411
+2238  0838               L211:
+2239  0838 01            	rrwa	x,a
+2240  0839 b403          	and	a,L5_sock_io_mode+1
+2241  083b 01            	rrwa	x,a
+2242  083c b402          	and	a,L5_sock_io_mode
+2243  083e 01            	rrwa	x,a
+2244  083f a30000        	cpw	x,#0
+2245  0842 2712          	jreq	L137
+2247  0844 1e06          	ldw	x,(OFST-1,sp)
+2248  0846 260e          	jrne	L137
+2251  0848 ae0000        	ldw	x,#0
+2252  084b bf02          	ldw	c_lreg+2,x
+2253  084d ae0000        	ldw	x,#0
+2254  0850 bf00          	ldw	c_lreg,x
+2256  0852 ac610761      	jpf	L611
+2257  0856               L137:
+2258                     ; 229             if(recvsize != 0) break;
+2260  0856 1e06          	ldw	x,(OFST-1,sp)
+2261  0858 270c          	jreq	L337
+2263  085a               L317:
+2264                     ; 234    if(recvsize < len) len = recvsize;
+2267  085a 1e06          	ldw	x,(OFST-1,sp)
+2268  085c 130d          	cpw	x,(OFST+6,sp)
+2269  085e 2420          	jruge	L737
+2272  0860 1e06          	ldw	x,(OFST-1,sp)
+2273  0862 1f0d          	ldw	(OFST+6,sp),x
+2274  0864 201a          	jra	L737
+2275  0866               L337:
+2276                     ; 230             if(--wait == 0) return SOCKERR_TIMEOUT;
+2278  0866 1e03          	ldw	x,(OFST-4,sp)
+2279  0868 1d0001        	subw	x,#1
+2280  086b 1f03          	ldw	(OFST-4,sp),x
+2282  086d 2703          	jreq	L221
+2283  086f cc07a5        	jp	L117
+2284  0872               L221:
+2287  0872 aefff3        	ldw	x,#65523
+2288  0875 bf02          	ldw	c_lreg+2,x
+2289  0877 aeffff        	ldw	x,#-1
+2290  087a bf00          	ldw	c_lreg,x
+2292  087c ac610761      	jpf	L611
+2293  0880               L737:
+2294                     ; 235    wiz_recv_data(sn, buf, len);
+2296  0880 1e0d          	ldw	x,(OFST+6,sp)
+2297  0882 89            	pushw	x
+2298  0883 1e0d          	ldw	x,(OFST+6,sp)
+2299  0885 89            	pushw	x
+2300  0886 7b0c          	ld	a,(OFST+5,sp)
+2301  0888 cd0000        	call	_wiz_recv_data
+2303  088b 5b04          	addw	sp,#4
+2304                     ; 236    setSn_CR(sn,Sn_CR_RECV);
+2306  088d 4b40          	push	#64
+2307  088f 7b09          	ld	a,(OFST+2,sp)
+2308  0891 97            	ld	xl,a
+2309  0892 a604          	ld	a,#4
+2310  0894 42            	mul	x,a
+2311  0895 58            	sllw	x
+2312  0896 58            	sllw	x
+2313  0897 58            	sllw	x
+2314  0898 1c0108        	addw	x,#264
+2315  089b cd0000        	call	c_itolx
+2317  089e be02          	ldw	x,c_lreg+2
+2318  08a0 89            	pushw	x
+2319  08a1 be00          	ldw	x,c_lreg
+2320  08a3 89            	pushw	x
+2321  08a4 cd0000        	call	_WIZCHIP_WRITE
+2323  08a7 5b05          	addw	sp,#5
+2324                     ; 237    WAIT_WHILE(getSn_CR(sn), SOCKERR_TIMEOUT);
+2326  08a9 ae0bb8        	ldw	x,#3000
+2327  08ac 1f06          	ldw	(OFST-1,sp),x
+2330  08ae 2017          	jra	L157
+2331  08b0               L547:
+2334  08b0 1e06          	ldw	x,(OFST-1,sp)
+2335  08b2 1d0001        	subw	x,#1
+2336  08b5 1f06          	ldw	(OFST-1,sp),x
+2338  08b7 260e          	jrne	L157
+2341  08b9 aefff3        	ldw	x,#65523
+2342  08bc bf02          	ldw	c_lreg+2,x
+2343  08be aeffff        	ldw	x,#-1
+2344  08c1 bf00          	ldw	c_lreg,x
+2346  08c3 ac610761      	jpf	L611
+2347  08c7               L157:
+2350  08c7 7b08          	ld	a,(OFST+1,sp)
+2351  08c9 97            	ld	xl,a
+2352  08ca a604          	ld	a,#4
+2353  08cc 42            	mul	x,a
+2354  08cd 58            	sllw	x
+2355  08ce 58            	sllw	x
+2356  08cf 58            	sllw	x
+2357  08d0 1c0108        	addw	x,#264
+2358  08d3 cd0000        	call	c_itolx
+2360  08d6 be02          	ldw	x,c_lreg+2
+2361  08d8 89            	pushw	x
+2362  08d9 be00          	ldw	x,c_lreg
+2363  08db 89            	pushw	x
+2364  08dc cd0000        	call	_WIZCHIP_READ
+2366  08df 5b04          	addw	sp,#4
+2367  08e1 4d            	tnz	a
+2368  08e2 26cc          	jrne	L547
+2369                     ; 239    return (int32_t)len;
+2371  08e4 1e0d          	ldw	x,(OFST+6,sp)
+2372  08e6 cd0000        	call	c_uitolx
+2375  08e9 ac610761      	jpf	L611
+2437                     	xdef	_sock_pack_info
+2438                     	xdef	_recv
+2439                     	xdef	_send
+2440                     	xdef	_disconnect
+2441                     	xdef	_listen
+2442                     	xdef	_close
+2443                     	xdef	_socket
+2444                     	xref	_wiz_recv_data
+2445                     	xref	_wiz_send_data
+2446                     	xref	_getSn_RX_RSR
+2447                     	xref	_getSn_TX_FSR
+2448                     	xref	_WIZCHIP_READ_BUF
+2449                     	xref	_WIZCHIP_WRITE
+2450                     	xref	_WIZCHIP_READ
+2451                     	xref.b	c_lreg
+2470                     	xref	c_uitolx
+2471                     	xref	c_lgsbc
+2472                     	xref	c_itolx
+2473                     	xref	c_lzmp
+2474                     	end

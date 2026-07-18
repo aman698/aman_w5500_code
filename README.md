@@ -1,193 +1,240 @@
 # AMAN_W5500_CODE
 
-STM8S003K3 + WIZnet W5500 relay/IO controller. The MCU runs a single TCP
-server; a PC (or any TCP client) connects to it, sends short ASCII commands
-to drive 6 relays and to (re)configure the card's IP, and receives a
-continuous ASCII status stream of the 4 digital inputs and the 6 relay
-outputs.
+STM8S003K3 + WIZnet W5500 based Ethernet relay/IO controller.
 
-## Hardware
+The board runs a single TCP server on the network. Any TCP client (a PC
+running **Hercules**, a SCADA/HMI, a script, etc.) connects to it, sends
+short ASCII commands to drive 6 relays and to (re)configure the card's IP,
+and continuously receives an ASCII status line reporting the 4 digital
+inputs and the 6 relay outputs.
 
-| Function        | Pin          |
-|-----------------|--------------|
-| SPI SCK         | PC5          |
-| SPI MOSI        | PC6          |
-| SPI MISO        | PC7          |
-| W5500 CS        | PA3          |
-| W5500 RESET     | PE5          |
-| W5500 INT       | PF4 (wired, not used by firmware) |
-| Relay R1..R4    | PB3, PB2, PB1, PB0 |
-| Relay R5, R6    | PC3, PC4 |
-| Input DI1..DI4  | PD2, PD3, PD4, PD7 (pulled up; input is ACTIVE when pin reads LOW) |
-| Default-IP button | PB7 (`HARDRST_PORT`/`HARDRST_PIN`, pulled up; active when pin reads LOW) |
+---
 
-Network: static IP, configured in `main.c` (`netinfo`), default
-`192.168.100.111`, mask `255.255.255.0`, gateway `192.168.100.1` - unless a
-different IP has been saved (see below), in which case the saved one is
-used instead. TCP server listens on **port 5000**, one connection at a
-time (socket 0 only; socket 1 is not used).
+## 1. Hardware
 
-## Command protocol (PC -> controller)
+| Function            | Pin    |
+|---------------------|--------|
+| SPI SCK             | PC5    |
+| SPI MOSI            | PC6    |
+| SPI MISO            | PC7    |
+| W5500 CS            | PA3    |
+| W5500 RESET         | PE5    |
+| W5500 INT           | PF4 (wired, not used by firmware) |
+| Relay R1            | PB3    |
+| Relay R2            | PB2    |
+| Relay R3            | PB1    |
+| Relay R4            | PB0    |
+| Relay R5            | PC3    |
+| Relay R6            | PC4    |
+| Input DI1           | PD2    |
+| Input DI2           | PD3    |
+| Input DI3           | PD4    |
+| Input DI4           | PD7    |
+| Default-IP button   | PB7 (`HARDRST_PORT`/`HARDRST_PIN`) |
 
-### Relay control: `R<n>,<state>` (4 bytes, no line ending required)
+Inputs and the reset button are pulled up internally and read **active
+when the pin is LOW** (i.e. switch/contact pulls the pin to ground).
 
-| Bytes  | Meaning                                   |
-|--------|--------------------------------------------|
-| `R`    | fixed command letter                       |
-| `1`-`6`| relay number                                |
-| `,`    | fixed separator                             |
-| `1`/`0`| `1` = energize relay, `0` = de-energize     |
+## 2. Network defaults
 
-Examples: `R1,1` turns relay 1 ON, `R1,0` turns it OFF, `R6,1` turns relay 6 ON.
+| Setting     | Value             |
+|-------------|-------------------|
+| IP          | `192.168.100.111` (unless a different IP was saved - see section 5) |
+| Subnet mask | `255.255.255.0`   |
+| Gateway     | `192.168.100.1`   |
+| TCP port    | `5000`            |
+| Connections | 1 at a time (single socket) |
 
-Commands can be sent back-to-back in one TCP write (e.g. `R1,1R2,0`) - the
-firmware scans the whole received chunk for every complete 4-byte command
-instead of only looking at the first one.
+---
 
-### Change the card's IP: `I<a>.<b>.<c>.<d>`
+## 3. Connecting with Hercules (SETUP utility)
 
-Example: `I192.168.100.222` sets the IP to `192.168.100.222`.
+1. **Set your PC's IP first.** The board uses a static IP, no DHCP.
+   Give your PC's Ethernet adapter a manual IP on the same subnet, e.g.
+   `192.168.100.10` / mask `255.255.255.0`, and connect it directly to
+   the board (or through a switch) with an Ethernet cable.
+2. Open **Hercules**, go to the **TCP Client** tab.
+3. Set:
+   - **IP**: `192.168.100.111` (or whatever IP the board currently has)
+   - **Port**: `5000`
+4. Click **Connect**.
+5. As soon as it connects, a status line appears automatically, e.g.:
+   ```
+   IN:0000 OUT:000000
+   ```
+   This repeats automatically (see section 7) - that's normal, not a bug.
+6. To send a command, type it in Hercules's **Send** box (plain text,
+   `HEX` checkbox left **unchecked**) and click **Send**. See sections 4-6
+   for the exact command formats.
+7. If the connection ever drops, just click **Connect** again - the
+   board is always listening in the background and will accept the new
+   connection immediately.
 
-- Send it as plain ASCII text (same as relay commands) - any trailing
-  `\r\n` your terminal appends is ignored.
-- The new IP is written directly to the STM8's Data EEPROM (address
-  0x4000, byte-pointer writes after unlocking `FLASH->DUKR` - not via
-  Cosmic's `@eeprom` qualifier, see the flash-budget note below for why)
-  immediately, so it survives a power cycle.
-- The current TCP connection is dropped right away (the IP under it just
-  changed) and the socket reopens listening on the **new** IP - reconnect
-  your PC client to that new address on port 5000.
-- Send this on its own, not mixed with a relay command in the same write.
+---
 
-### Reset to the default IP: hold the button on PB7 for ~2-3 seconds
+## 4. Relay control command
 
-Holding `HARDRST` low for about 2-3 seconds (not a quick tap, to avoid an
-accidental reset from a brush/bump) re-applies the compiled-in default
-`192.168.100.111`, saves it to EEPROM, and reopens the socket on it. Use
-this if a custom IP was set and forgotten.
+Format: `R<n>,<state>` - always exactly 4 ASCII characters.
 
-## Status stream (controller -> PC)
+| Byte      | Meaning                                  |
+|-----------|-------------------------------------------|
+| `R`       | fixed command letter                     |
+| `1` - `6` | relay number                             |
+| `,`       | fixed separator                          |
+| `1` / `0` | `1` = energize (ON), `0` = de-energize (OFF) |
 
-Every established connection receives a 20-byte ASCII frame:
+**Examples** (type in Hercules Send box):
+
+| Send    | Effect              |
+|---------|---------------------|
+| `R1,1`  | Relay 1 ON          |
+| `R1,0`  | Relay 1 OFF         |
+| `R5,1`  | Relay 5 ON          |
+| `R6,0`  | Relay 6 OFF         |
+
+Multiple relay commands can be sent back-to-back in a single Send
+(e.g. `R1,1R2,0R5,1`) - the firmware scans the whole received chunk and
+applies every complete command in it, not just the first one.
+
+A relay change updates the `OUT:` field of the status line immediately
+internally, but it only goes out over the network with the next
+heartbeat/input-trigger send - so expect up to ~300 ms before you see it
+reflected in Hercules if no input is changing at the same time.
+
+---
+
+## 5. Change the board's IP: `I<a>.<b>.<c>.<d>`
+
+**Example:** send `I192.168.100.222` to change the IP to
+`192.168.100.222`.
+
+- Plain ASCII text, same as relay commands (any `\r\n` Hercules appends
+  is ignored).
+- Send it **on its own** - don't mix it with a relay command in the same
+  Send.
+- The new IP is written to the STM8's internal Data EEPROM immediately,
+  so **it survives a power cycle** - next boot comes up on the new IP
+  automatically (no need to send the command again).
+- The current TCP connection drops right away (its own IP just changed
+  under it). **Reconnect Hercules to the new IP**, same port `5000`.
+
+## 6. Reset to the default IP (the button)
+
+Press and **hold the button on PB7 for about 2-3 seconds** (a quick tap
+does nothing - this is deliberate, so an accidental bump/brush of the
+button can't wipe a configured IP).
+
+Holding it past ~2-3 seconds:
+- Re-applies the factory default IP `192.168.100.111`
+- Saves it to EEPROM (so it also survives the next power cycle)
+- Reopens the network socket on it immediately
+
+Use this if a custom IP was set and forgotten, or the board is
+unreachable at its last-known address.
+
+---
+
+## 7. Status output (board -> PC)
+
+Every connected client continuously receives 20-byte ASCII lines:
 
 ```
-IN:dddd OUT:dddddd\r\n
+IN:dddd OUT:dddddd
 ```
 
-- `IN:` is followed by 4 digits, one per `DI1..DI4`, in order.
-- `OUT:` is followed by 6 digits, one per `R1..R6`, in order.
-- Each digit is `'1'` (input active/pulled low, or relay energized) or
-  `'0'` (inactive/de-energized).
+- `IN:` + 4 digits = `DI1 DI2 DI3 DI4`, in order.
+- `OUT:` + 6 digits = `R1 R2 R3 R4 R5 R6`, in order.
+- Each digit is `'1'` (input active / relay energized) or `'0'`
+  (inactive / de-energized).
 
-Example: `IN:0000 OUT:100010` means no inputs are active, and relays 1
-and 5 are ON, everything else OFF.
+**Example:** `IN:0000 OUT:100010` = no inputs active, relay 1 and relay 5
+are ON, everything else OFF.
 
-The frame is sent:
+It is sent:
 - once immediately on connect,
-- every ~300 ms as a heartbeat (so the PC can detect a stalled link even
-  with nothing changing),
+- every ~300 ms as a heartbeat (lets the PC detect a stalled link even
+  when nothing is changing),
 - immediately whenever an input changes state ("instant trigger").
 
-A relay command (`Rx,y`) updates the `OUT:` field right away, but only
-goes out on the wire with the next input-triggered send or the next
-~300 ms heartbeat - there's no separate "instant echo" for a relay-only
-change, so expect up to ~300 ms latency before you see it reflected if no
-input is changing at the same time.
+An input change is only reported once it reads the same on two
+consecutive ~10 ms passes (debounce), so switch bounce / electrical noise
+on the DI wiring can't flood Hercules with junk lines.
 
-An input reading only counts as changed once it has been read identically
-on two consecutive ~10 ms loop passes (debounce), so contact bounce or
-electrical noise on the DI lines can't flood the link with spurious
-frames.
+## 8. Power-on relay pulse ("board is up" indicator)
 
-## What was fixed for stability (relay control was fine; the input/socket
-path used to lock up under load)
+On every power-up/reset, all 6 relays click **ON together for ~500 ms**,
+then **OFF** - before the network even starts. This is purely a visual/
+audible "the board booted" signal and has nothing to do with any TCP
+command; it happens whether or not anything is connected.
 
-The firmware previously had no protection against a stuck W5500/SPI
-transaction: several loops in `socket.c` (`while(getSn_CR(sn));` etc.) and
-the free-space wait inside `send()` looped **forever** with no timeout.
-Relay commands rarely triggered this (small, one-off, always acked
-quickly), but a burst of input changes drives many more `send()` calls
-back-to-back, which is exactly the condition that could stall the TX
-buffer or catch a corrupted SPI transaction mid-flight and hang the whole
-firmware (matches the "works fine until inputs change a lot" symptom).
+---
 
-Fixes applied:
-- Every blocking wait on a W5500 register in `socket.c` and the
-  read-stability loops in `w5500.c` (`getSn_TX_FSR`/`getSn_RX_RSR`) are now
-  bounded. On timeout the call returns `SOCKERR_TIMEOUT` instead of
-  spinning forever.
-- `main.c` now checks `send()`/`recv()` return values. A hardware-level
-  timeout triggers `wizchip_recover()` (full `W5500_Reset()` +
-  `W5500_Init()`); a normal disconnect/socket-status error just tears the
-  TCP connection down so the state machine reopens it.
-- Socket 0 now gets the entire 16 KB W5500 TX/RX buffer (previously split
-  8/8 with the unused socket 1), giving more headroom before a send burst
-  can fill the buffer.
-- Input reads are debounced (see above) and a state change only advances
-  `prev_state` once it has actually been sent - previously, if the TX
-  buffer was momentarily full, a changed input was silently dropped and
-  never retried.
-- Multi-command parsing: a receive that contains more than one `Rx,y`
-  command no longer discards everything after the first one.
+## 9. Stability notes (background, for maintainers)
+
+The socket/input path used to be able to lock up under load (relays were
+always fine - it was specifically input-heavy traffic that triggered it).
+Root cause and fixes, in short:
+
+- `socket.c` had several `while(getSn_CR(sn));`-style waits with **no
+  timeout** - a corrupted SPI transaction (e.g. from relay-switching EMI)
+  could spin one of these forever. All such waits are now bounded and
+  return `SOCKERR_TIMEOUT` instead.
+- `main.c` now reacts to that: a hardware-level timeout runs
+  `wizchip_recover()` (full `W5500_Reset()` + `W5500_Init()`); a normal
+  disconnect/status error just tears the TCP connection down so the state
+  machine reopens it.
+- Socket 0 now owns the entire 16 KB W5500 TX/RX buffer (previously split
+  8/8 with the never-used socket 1).
+- Input reads are debounced, and a state change only advances internally
+  once it has actually been sent - a momentarily-full TX buffer can no
+  longer silently drop a change.
+- Every state in the main loop (including `SOCK_LISTEN`, i.e. idle/
+  waiting-for-connection) now paces at a consistent ~10 ms per pass -
+  earlier, the idle state had no delay at all, which also made the
+  button hold-time in section 6 unreliable while nothing was connected.
 - An independent watchdog (IWDG, ~2 s timeout, refreshed once per main
-  loop pass) was added as a last-resort recovery if the loop ever truly
-  wedges for a reason not covered above. **Note:** a hardware debugger
-  halting the MCU (breakpoint) will NOT feed the watchdog and the board
-  will reset itself after ~2 s while halted - expected behavior, not a bug.
+  loop pass) is a last-resort recovery if the loop ever wedges for a
+  reason not covered above. Note: a hardware debugger halting the MCU on
+  a breakpoint will NOT feed the watchdog, so the board resets itself
+  after ~2 s while halted - expected, not a bug.
+- The EEPROM code does **not** use Cosmic's `@eeprom` qualifier, because
+  that pulls in Cosmic's runtime EEPROM-write helper which expects flat
+  register symbols (`_FLASH_CR2` etc.) that ST's struct-based `stm8s.h`
+  here doesn't provide, and fails to link. Instead, `main.c` unlocks
+  `FLASH->DUKR` itself and writes through plain volatile pointers at the
+  fixed EEPROM address `0x4000`.
 
-### Hardware note (not a firmware fix, but worth checking)
+### Hardware note (not a firmware fix, worth checking if resets persist)
 
-Relays are inductive loads. If the relay coil flyback diodes are
-missing/undersized, or the relay driver ground shares a noisy return path
-with the W5500/SPI ground, switching a relay (or a noisy field input)
-can inject a glitch onto the SPI lines or momentarily sag the supply.
-The software fixes above make the firmware recover automatically from
-this instead of hanging, but if resets/glitches are still frequent in
-practice, check flyback diodes across every relay coil and the
-SPI/W5500 decoupling/ground layout.
+Relays are inductive loads. Missing/undersized flyback diodes across the
+relay coils, or a relay-driver ground sharing a noisy return path with
+the W5500/SPI ground, can inject a glitch onto the SPI lines or sag the
+supply when a relay switches. The fixes above make the firmware recover
+automatically instead of hanging, but if resets are still frequent,
+check the flyback diodes and the SPI/W5500 decoupling and ground layout.
 
-## Flash budget (STM8S003K3 = 8 KB flash)
+## 10. Flash budget (STM8S003K3 = 8 KB)
 
-The original build used **8054 of 8192 bytes** (only ~138 bytes free) -
-essentially no room left for any fix. Dead code that was being linked in
-but never called anywhere in this project was removed to reclaim space:
+The original build used 8054/8192 bytes (~138 bytes free - essentially no
+headroom). Dead code that was linked in but never called anywhere in this
+project was removed to make room for the fixes and features above:
+`ctlwizchip()`, `ctlnetwork()`, all `wizphy_*()`, `wizchip_getnetinfo()`,
+`wizchip_setnetmode()/getnetmode()`, `wizchip_settimeout()/gettimeout()`,
+`wizchip_clrinterrupt()` and the other interrupt-mask helpers,
+`reg_wizchip_cris_cbfunc()`, `reg_wizchip_bus_cbfunc()`,
+`reg_wizchip_spiburst_cbfunc()`, `wiz_recv_ignore()`,
+`CLK_PeripheralClockConfig()`, `CLK_GetClockFreq()`, `GPIO_Write()`.
 
-- `wizchip_conf.c`: `ctlwizchip()`, `ctlnetwork()`, all `wizphy_*()`,
-  `wizchip_getnetinfo()`, `wizchip_setnetmode()/getnetmode()`,
-  `wizchip_settimeout()/gettimeout()`, `wizchip_clrinterrupt()` and the
-  other interrupt-mask helpers, `reg_wizchip_cris_cbfunc()`,
-  `reg_wizchip_bus_cbfunc()`, `reg_wizchip_spiburst_cbfunc()`.
-- `w5500.c`: `wiz_recv_ignore()`.
-- `Library/src/stm8s_clk.c`: `CLK_PeripheralClockConfig()`,
-  `CLK_GetClockFreq()` and their lookup tables - only
-  `CLK_HSIPrescalerConfig()` is actually used.
-- `Library/src/stm8s_gpio.c`: `GPIO_Write()` (unused; the code always uses
-  `GPIO_WriteHigh`/`GPIO_WriteLow`).
+After that cleanup plus the stability fixes, a real rebuild showed
+**~1675 bytes free** (`.text 6268 + .const 148 + .bsct 93 + .init 8 =
+6517/8192`) - confirmed by an actual compile at that point in time. The
+IP-set/EEPROM/button/status-format/pacing features added afterward use
+some of that headroom; rebuild and check `Debug/aman-w5500.map` for the
+current exact number.
 
-After that cleanup plus the stability fixes above, a real rebuild
-(`Debug/aman-w5500.map`) showed:
-
-```
-.text  6268   .const  148   .bsct(from) 93   .init 8   ->  6517 / 8192 used
-```
-
-i.e. **~1675 bytes free** at that point - confirmed by an actual compile,
-not an estimate. The IP-set command / EEPROM persistence / reset-button /
-`IN:`+`OUT:` status-frame features added after that measurement use some
-of that headroom; rebuild again to see the current exact number.
-
-Note on the EEPROM code specifically: it does **not** use Cosmic's
-`@eeprom` storage-class qualifier, because that pulls in Cosmic's own
-runtime EEPROM-write helper (`libm0.sm8`'s `eeprom.o`), which expects flat
-register symbols (`_FLASH_CR2`, `_FLASH_NCR2`, `_FLASH_IAPSR`) that ST's
-struct-based `stm8s.h` here doesn't provide (`FLASH->CR2` etc. instead),
-so it fails to link. `main.c` instead unlocks `FLASH->DUKR` itself and
-writes through plain volatile pointers at the fixed EEPROM address
-(`0x4000`), which needs no extra library code at all.
-
-`Library/src/stm8s_uart1.c` and `Library/inc/config.h` are not part of the
-build at all (not referenced by the `.lkf` link file / not `#include`d by
-`main.c`), so they cost zero flash either way - left alone. If UART is
-ever wired up later, note `stm8s_uart1.c` calls `CLK_GetClockFreq()` for
-baud-rate calculation, which was removed as dead code above; it would
-need to be restored at that point.
+`Library/src/stm8s_uart1.c` and `Library/inc/config.h` are not part of
+the build at all (not referenced by the `.lkf` link file / not
+`#include`d by `main.c`), so they cost zero flash either way and were
+left alone. If UART is ever wired up later: `stm8s_uart1.c` calls
+`CLK_GetClockFreq()` for baud-rate calculation, which was removed above
+as dead code - it would need to be restored at that point.

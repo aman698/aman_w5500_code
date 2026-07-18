@@ -139,6 +139,27 @@ uint8_t parse_ip(uint8_t *s, uint8_t maxlen, uint8_t *out)
     return 1;
 }
 
+/* Status frame sent to the PC: "IN:dddd OUT:dddddd\r\n"
+ * IN  = DI1..DI4 (4 digits), OUT = R1..R6 (6 digits), '1'=active/energized. */
+#define STATUS_LEN 20
+uint8_t relay_state[6] = {'0','0','0','0','0','0'};
+
+void build_status_frame(uint8_t *buf, uint8_t *instate)
+{
+    buf[0]='I';  buf[1]='N';  buf[2]=':';
+    buf[3]=instate[0]; buf[4]=instate[1]; buf[5]=instate[2]; buf[6]=instate[3];
+    buf[7]=' ';
+    buf[8]='O';  buf[9]='U'; buf[10]='T'; buf[11]=':';
+    buf[12]=relay_state[0];
+    buf[13]=relay_state[1];
+    buf[14]=relay_state[2];
+    buf[15]=relay_state[3];
+    buf[16]=relay_state[4];
+    buf[17]=relay_state[5];
+    buf[18]='\r';
+    buf[19]='\n';
+}
+
 void delay_ms(uint16_t ms)
 {
     uint16_t i,j;
@@ -272,10 +293,32 @@ void GPIO_Config(void)
     /* Default-IP reset button, active low */
     GPIO_Init(HARDRST_PORT, HARDRST_PIN, GPIO_MODE_IN_PU_NO_IT);
 }
+
+/* "Board is up" indicator: pulse all 6 relays on together for 500ms,
+ * then off, once at boot - before the watchdog/network even start. */
+void boot_relay_indicator(void)
+{
+    GPIO_WriteHigh(GPIOB, GPIO_PIN_3);
+    GPIO_WriteHigh(GPIOB, GPIO_PIN_2);
+    GPIO_WriteHigh(GPIOB, GPIO_PIN_1);
+    GPIO_WriteHigh(GPIOB, GPIO_PIN_0);
+    GPIO_WriteHigh(GPIOC, GPIO_PIN_3);
+    GPIO_WriteHigh(GPIOC, GPIO_PIN_4);
+
+    delay_ms(3000);
+
+    GPIO_WriteLow(GPIOB, GPIO_PIN_3);
+    GPIO_WriteLow(GPIOB, GPIO_PIN_2);
+    GPIO_WriteLow(GPIOB, GPIO_PIN_1);
+    GPIO_WriteLow(GPIOB, GPIO_PIN_0);
+    GPIO_WriteLow(GPIOC, GPIO_PIN_3);
+    GPIO_WriteLow(GPIOC, GPIO_PIN_4);
+}
+
 void main(void)
 {
     uint16_t len;
-    uint8_t txbuf[6];
+    uint8_t txbuf[STATUS_LEN];
 
     uint8_t curr_state[4] = {'0','0','0','0'};
     uint8_t prev_state[4] = {'0','0','0','0'};
@@ -294,6 +337,7 @@ void main(void)
 
     SPI_Config();
     GPIO_Config();
+    boot_relay_indicator();
     IWDG_Config();
 
     load_ip_from_eeprom();
@@ -330,7 +374,6 @@ void main(void)
         case SOCK_CLOSED:
             close(SOCK_TCPS);
             socket(SOCK_TCPS, Sn_MR_TCP, TCP_PORT, 0);
-            delay_ms(100);
             break;
 
         case SOCK_INIT:
@@ -349,16 +392,11 @@ void main(void)
                 prev_state[2]=(GPIO_ReadInputPin(GPIOD,GPIO_PIN_4)==RESET)?'1':'0';
                 prev_state[3]=(GPIO_ReadInputPin(GPIOD,GPIO_PIN_7)==RESET)?'1':'0';
 
-                txbuf[0]=prev_state[0];
-                txbuf[1]=prev_state[1];
-                txbuf[2]=prev_state[2];
-                txbuf[3]=prev_state[3];
-                txbuf[4]='\r';
-                txbuf[5]='\n';
+                build_status_frame(txbuf, prev_state);
 
-                if(getSn_TX_FSR(SOCK_TCPS) >= 12)
+                if(getSn_TX_FSR(SOCK_TCPS) >= STATUS_LEN)
                 {
-                    slen = send(SOCK_TCPS, txbuf, 6);
+                    slen = send(SOCK_TCPS, txbuf, STATUS_LEN);
                     if(slen == SOCKERR_TIMEOUT) { wizchip_recover(); break; }
                     else if(slen <= 0) { disconnect(SOCK_TCPS); break; }
                 }
@@ -404,33 +442,33 @@ void main(void)
                             switch(rxbuf[idx+1])
                             {
                                 case '1':
-                                    if(rxbuf[idx+3]=='1') GPIO_WriteHigh(GPIOB,GPIO_PIN_3);
-                                    else GPIO_WriteLow(GPIOB,GPIO_PIN_3);
+                                    if(rxbuf[idx+3]=='1') { GPIO_WriteHigh(GPIOB,GPIO_PIN_3); relay_state[0]='1'; }
+                                    else { GPIO_WriteLow(GPIOB,GPIO_PIN_3); relay_state[0]='0'; }
                                     break;
 
                                 case '2':
-                                    if(rxbuf[idx+3]=='1') GPIO_WriteHigh(GPIOB,GPIO_PIN_2);
-                                    else GPIO_WriteLow(GPIOB,GPIO_PIN_2);
+                                    if(rxbuf[idx+3]=='1') { GPIO_WriteHigh(GPIOB,GPIO_PIN_2); relay_state[1]='1'; }
+                                    else { GPIO_WriteLow(GPIOB,GPIO_PIN_2); relay_state[1]='0'; }
                                     break;
 
                                 case '3':
-                                    if(rxbuf[idx+3]=='1') GPIO_WriteHigh(GPIOB,GPIO_PIN_1);
-                                    else GPIO_WriteLow(GPIOB,GPIO_PIN_1);
+                                    if(rxbuf[idx+3]=='1') { GPIO_WriteHigh(GPIOB,GPIO_PIN_1); relay_state[2]='1'; }
+                                    else { GPIO_WriteLow(GPIOB,GPIO_PIN_1); relay_state[2]='0'; }
                                     break;
 
                                 case '4':
-                                    if(rxbuf[idx+3]=='1') GPIO_WriteHigh(GPIOB,GPIO_PIN_0);
-                                    else GPIO_WriteLow(GPIOB,GPIO_PIN_0);
+                                    if(rxbuf[idx+3]=='1') { GPIO_WriteHigh(GPIOB,GPIO_PIN_0); relay_state[3]='1'; }
+                                    else { GPIO_WriteLow(GPIOB,GPIO_PIN_0); relay_state[3]='0'; }
                                     break;
 
                                 case '5':
-                                    if(rxbuf[idx+3]=='1') GPIO_WriteHigh(GPIOC,GPIO_PIN_3);
-                                    else GPIO_WriteLow(GPIOC,GPIO_PIN_3);
+                                    if(rxbuf[idx+3]=='1') { GPIO_WriteHigh(GPIOC,GPIO_PIN_3); relay_state[4]='1'; }
+                                    else { GPIO_WriteLow(GPIOC,GPIO_PIN_3); relay_state[4]='0'; }
                                     break;
 
                                 case '6':
-                                    if(rxbuf[idx+3]=='1') GPIO_WriteHigh(GPIOC,GPIO_PIN_4);
-                                    else GPIO_WriteLow(GPIOC,GPIO_PIN_4);
+                                    if(rxbuf[idx+3]=='1') { GPIO_WriteHigh(GPIOC,GPIO_PIN_4); relay_state[5]='1'; }
+                                    else { GPIO_WriteLow(GPIOC,GPIO_PIN_4); relay_state[5]='0'; }
                                     break;
                             }
                             idx += 4;
@@ -479,16 +517,11 @@ void main(void)
             {
                 send_timer = 0;
 
-                txbuf[0]=curr_state[0];
-                txbuf[1]=curr_state[1];
-                txbuf[2]=curr_state[2];
-                txbuf[3]=curr_state[3];
-                txbuf[4]='\r';
-                txbuf[5]='\n';
+                build_status_frame(txbuf, curr_state);
 
-                if(getSn_TX_FSR(SOCK_TCPS) >= 12)
+                if(getSn_TX_FSR(SOCK_TCPS) >= STATUS_LEN)
                 {
-                    slen = send(SOCK_TCPS, txbuf, 6);
+                    slen = send(SOCK_TCPS, txbuf, STATUS_LEN);
                     if(slen == SOCKERR_TIMEOUT) { wizchip_recover(); break; }
                     else if(slen <= 0) { disconnect(SOCK_TCPS); break; }
                 }
@@ -499,16 +532,11 @@ void main(void)
              * can't silently drop an input transition. */
             if(changed)
             {
-                txbuf[0]=curr_state[0];
-                txbuf[1]=curr_state[1];
-                txbuf[2]=curr_state[2];
-                txbuf[3]=curr_state[3];
-                txbuf[4]='\r';
-                txbuf[5]='\n';
+                build_status_frame(txbuf, curr_state);
 
-                if(getSn_TX_FSR(SOCK_TCPS) >= 12)
+                if(getSn_TX_FSR(SOCK_TCPS) >= STATUS_LEN)
                 {
-                    slen = send(SOCK_TCPS, txbuf, 6);
+                    slen = send(SOCK_TCPS, txbuf, STATUS_LEN);
                     if(slen == SOCKERR_TIMEOUT) { wizchip_recover(); break; }
                     else if(slen <= 0) { disconnect(SOCK_TCPS); break; }
 
@@ -519,8 +547,6 @@ void main(void)
                 }
                 /* else: TX buffer momentarily full - retry next pass, 'changed' stays true */
             }
-
-            delay_ms(10);   // ✅ keeps loop stable
 
             break;
 
@@ -538,5 +564,11 @@ void main(void)
         default:
             break;
         }
+
+        /* Single, unconditional pacing for every state (including SOCK_LISTEN,
+         * which has no case of its own and would otherwise spin with zero
+         * delay while idle) - this is what makes the button hold-time above
+         * actually correspond to real seconds regardless of connection state. */
+        delay_ms(10);
     }
 }

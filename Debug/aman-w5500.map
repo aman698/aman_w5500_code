@@ -1,5 +1,5 @@
 
-Map of Debug\aman-w5500.sm8 from link file Debug\aman-w5500.lkf - Sat Jul 18 13:13:30 2026
+Map of Debug\aman-w5500.sm8 from link file Debug\aman-w5500.lkf - Sat Jul 18 13:58:10 2026
 
 
                                --------
@@ -7,17 +7,17 @@ Map of Debug\aman-w5500.sm8 from link file Debug\aman-w5500.lkf - Sat Jul 18 13:
                                --------
 
 start 00008080 end 00008098 length    24 segment .const
-start 000080fd end 00009b2c length  6703 segment .text
+start 00008103 end 00009c21 length  6942 segment .text
 start 00004000 end 00004000 length     0 segment .eeprom
-start 00000000 end 0000005d length    93 segment .bsct, initialized
-start 000080a0 end 000080fd length    93 segment .bsct, from
-start 0000005d end 0000008c length    47 segment .ubsct
-start 0000008c end 0000008c length     0 segment .bit
-start 0000008c end 0000008c length     0 segment .share
+start 00000000 end 00000063 length    99 segment .bsct, initialized
+start 000080a0 end 00008103 length    99 segment .bsct, from
+start 00000063 end 00000092 length    47 segment .ubsct
+start 00000092 end 00000092 length     0 segment .bit
+start 00000092 end 00000092 length     0 segment .share
 start 00000100 end 00000100 length     0 segment .data
 start 00000100 end 00000100 length     0 segment .bss
 start 00000000 end 00000639 length  1593 segment .info.
-start 00000000 end 0000343e length 13374 segment .debug
+start 00000000 end 0000352f length 13615 segment .debug
 start 00008000 end 00008080 length   128 segment .const
 start 00008098 end 000080a0 length     8 segment .init
 
@@ -27,107 +27,107 @@ start 00008098 end 000080a0 length     8 segment .init
                                -------
 
 C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\crtsi0.sm8:
-start 000080fd end 0000814d length    80 section .text
+start 00008103 end 00008153 length    80 section .text
 start 00000100 end 00000100 length     0 section .bss
-start 0000005d end 0000005d length     0 section .ubsct
+start 00000063 end 00000063 length     0 section .ubsct
 start 00000000 end 00000033 length    51 section .info.
 
 Debug\stm8s_clk.o:
-start 0000814d end 00008160 length    19 section .text
+start 00008153 end 00008166 length    19 section .text
 start 00000000 end 000002d2 length   722 section .debug
 start 00000033 end 000000a1 length   110 section .info.
 
 Debug\stm8s_gpio.o:
-start 00008160 end 000081de length   126 section .text
+start 00008166 end 000081e4 length   126 section .text
 start 000002d2 end 000009a4 length  1746 section .debug
 start 000000a1 end 00000110 length   111 section .info.
 
 Debug\stm8s_spi.o:
-start 000081de end 00008253 length   117 section .text
+start 000081e4 end 00008259 length   117 section .text
 start 000009a4 end 00001251 length  2221 section .debug
 start 00000110 end 0000017e length   110 section .info.
 
 Debug\main.o:
-start 00008253 end 00008a25 length  2002 section .text
-start 00000000 end 00000027 length    39 section .bsct
-start 0000005d end 0000007d length    32 section .ubsct
-start 00001251 end 00001bef length  2462 section .debug
+start 00008259 end 00008b1a length  2241 section .text
+start 00000000 end 0000002d length    45 section .bsct
+start 00000063 end 00000083 length    32 section .ubsct
+start 00001251 end 00001ce0 length  2703 section .debug
 start 0000017e end 000001e7 length   105 section .info.
 start 00008080 end 00008098 length    24 section .const
 
 Debug\socket.o:
-start 00008a25 end 00009312 length  2285 section .text
-start 00000027 end 00000045 length    30 section .bsct
-start 00001bef end 0000217d length  1422 section .debug
+start 00008b1a end 00009407 length  2285 section .text
+start 0000002d end 0000004b length    30 section .bsct
+start 00001ce0 end 0000226e length  1422 section .debug
 start 000001e7 end 00000252 length   107 section .info.
 
 Debug\w5500.o:
-start 00009312 end 000097a6 length  1172 section .text
-start 0000217d end 000027b7 length  1594 section .debug
+start 00009407 end 0000989b length  1172 section .text
+start 0000226e end 000028a8 length  1594 section .debug
 start 00000252 end 000002bc length   106 section .info.
 
 Debug\wizchip_conf.o:
-start 000097a6 end 00009a16 length   624 section .text
-start 00000045 end 0000005d length    24 section .bsct
-start 0000007d end 00000082 length     5 section .ubsct
-start 000027b7 end 000032d3 length  2844 section .debug
+start 0000989b end 00009b0b length   624 section .text
+start 0000004b end 00000063 length    24 section .bsct
+start 00000083 end 00000088 length     5 section .ubsct
+start 000028a8 end 000033c4 length  2844 section .debug
 start 000002bc end 0000032d length   113 section .info.
 
 (C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\libm0.sm8)itolx.o:
-start 00009a16 end 00009a24 length    14 section .text
+start 00009b0b end 00009b19 length    14 section .text
 start 0000032d end 0000035c length    47 section .info.
 
 (C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\libm0.sm8)ladd.o:
-start 00009a24 end 00009a3c length    24 section .text
+start 00009b19 end 00009b31 length    24 section .text
 start 0000035c end 0000038a length    46 section .info.
 
 (C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\libm0.sm8)lcmp.o:
-start 00009a3c end 00009a5c length    32 section .text
+start 00009b31 end 00009b51 length    32 section .text
 start 0000038a end 000003b8 length    46 section .info.
 
 (C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\libm0.sm8)lgsbc.o:
-start 00009a5c end 00009a72 length    22 section .text
+start 00009b51 end 00009b67 length    22 section .text
 start 000003b8 end 000003e7 length    47 section .info.
 
 (C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\libm0.sm8)lreg.o:
-start 00000082 end 00000086 length     4 section .ubsct
+start 00000088 end 0000008c length     4 section .ubsct
 start 000003e7 end 00000415 length    46 section .info.
 
 (C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\libm0.sm8)ltor.o:
-start 00009a72 end 00009a84 length    18 section .text
+start 00009b67 end 00009b79 length    18 section .text
 start 00000415 end 00000443 length    46 section .info.
 
 (C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\libm0.sm8)lzmp.o:
-start 00009a84 end 00009a97 length    19 section .text
+start 00009b79 end 00009b8c length    19 section .text
 start 00000443 end 00000471 length    46 section .info.
 
 (C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\libm0.sm8)rtol.o:
-start 00009a97 end 00009aa9 length    18 section .text
+start 00009b8c end 00009b9e length    18 section .text
 start 00000471 end 0000049f length    46 section .info.
 
 (C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\libm0.sm8)utolx.o:
-start 00009aa9 end 00009ab0 length     7 section .text
+start 00009b9e end 00009ba5 length     7 section .text
 start 0000049f end 000004ce length    47 section .info.
 
 (C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\libm0.sm8)umul.o:
-start 00009ab0 end 00009aec length    60 section .text
+start 00009ba5 end 00009be1 length    60 section .text
 start 000004ce end 000004fc length    46 section .info.
 
 (C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\libm0.sm8)xreg.o:
-start 00000086 end 00000089 length     3 section .ubsct
+start 0000008c end 0000008f length     3 section .ubsct
 start 000004fc end 0000052a length    46 section .info.
 
 (C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\libm0.sm8)xymov.o:
-start 00009aec end 00009b2b length    63 section .text
+start 00009be1 end 00009c20 length    63 section .text
 start 0000052a end 00000559 length    47 section .info.
 
 (C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\libm0.sm8)yreg.o:
-start 00000089 end 0000008c length     3 section .ubsct
+start 0000008f end 00000092 length     3 section .ubsct
 start 00000559 end 00000587 length    46 section .info.
 
 Debug\stm8_interrupt_vector.o:
-start 00009b2b end 00009b2c length     1 section .text
-start 000032d3 end 0000343e length   363 section .debug
+start 00009c20 end 00009c21 length     1 section .text
+start 000033c4 end 0000352f length   363 section .debug
 start 00000587 end 00000601 length   122 section .info.
 start 00008000 end 00008080 length   128 section .const
 
@@ -143,11 +143,13 @@ _SPI_Config                  13   (2)
 _W5500_Init                  52   (2)
 _W5500_Reset                 10   (2)
 _apply_default_ip             2   (2)
+_boot_relay_indicator        10   (2)
+_build_status_frame           6   (6)
 _delay_ms                     8   (8)
 _ee_unlock                    2   (2)
 _ee_wait_done                 2   (2)
 _load_ip_from_eeprom          2   (2)
-_main                    >   94   (40)
+_main                    >  108   (54)
 _parse_ip                    13   (13)
 _save_ip_to_eeprom            6   (4)
 _spi_readbyte                 5   (2)
@@ -211,7 +213,7 @@ _wizchip_spi_writeburst  >    4   (4)
 _wizchip_spi_writebyte        2   (2)
 _wizchip_sw_reset            42   (20)
 
-Stack size: 100
+Stack size: 114
 
 
                               ---------
@@ -219,7 +221,7 @@ Stack size: 100
                               ---------
    1 > __stext: (0)
 
-   2 > _main: (40)
+   2 > _main: (54)
    3      + _CLK_HSIPrescalerConfig: (3)
    4      + _GPIO_Config: (2)
    5      |    + _GPIO_Init: (6)
@@ -311,192 +313,202 @@ Stack size: 100
   80      + _WIZCHIP_READ --> 33
   81      + _WIZCHIP_WRITE --> 19
   82      + _apply_default_ip: (2)
-  83      + _close: (5)
-  84      |    + _WIZCHIP_READ --> 33
-  85      |    + _WIZCHIP_WRITE --> 19
+  83      + _boot_relay_indicator: (2)
+  84      |    + _GPIO_WriteHigh --> 7
+  85      |    + _GPIO_WriteLow --> 8
+  86      |    + _delay_ms --> 79
           | 
-  86      + _delay_ms --> 79
-  87      + _disconnect: (9)
-  88      |    + _WIZCHIP_READ --> 33
-  89      |    + _WIZCHIP_WRITE --> 19
-  90      |    + _close --> 83
+  87      + _build_status_frame: (6)
+  88      + _close: (5)
+  89      |    + _WIZCHIP_READ --> 33
+  90      |    + _WIZCHIP_WRITE --> 19
           | 
-  91      + _getSn_RX_RSR: (9)
-  92      |    + _WIZCHIP_READ --> 33
+  91      + _delay_ms --> 79
+  92      + _disconnect: (9)
+  93      |    + _WIZCHIP_READ --> 33
+  94      |    + _WIZCHIP_WRITE --> 19
+  95      |    + _close --> 88
           | 
-  93      + _getSn_TX_FSR: (9)
-  94      |    + _WIZCHIP_READ --> 33
+  96      + _getSn_RX_RSR: (9)
+  97      |    + _WIZCHIP_READ --> 33
           | 
-  95      + _listen: (5)
-  96      |    + _WIZCHIP_READ --> 33
-  97      |    + _WIZCHIP_WRITE --> 19
-  98      |    + _close --> 83
+  98      + _getSn_TX_FSR: (9)
+  99      |    + _WIZCHIP_READ --> 33
           | 
-  99      + _load_ip_from_eeprom: (2)
- 100      + _parse_ip: (13)
- 101      + _recv: (14)
- 102      |    + _WIZCHIP_READ --> 33
- 103      |    + _WIZCHIP_WRITE --> 19
- 104      |    + _close --> 83
- 105      |    + _getSn_RX_RSR --> 91
- 106      |    + _getSn_TX_FSR --> 93
- 107      |    + _wiz_recv_data: (17)
- 108      |    |    + _WIZCHIP_READ --> 33
- 109      |    |    + _WIZCHIP_READ_BUF --> 46
- 110      |    |    + _WIZCHIP_WRITE --> 19
+ 100      + _listen: (5)
+ 101      |    + _WIZCHIP_READ --> 33
+ 102      |    + _WIZCHIP_WRITE --> 19
+ 103      |    + _close --> 88
+          | 
+ 104      + _load_ip_from_eeprom: (2)
+ 105      + _parse_ip: (13)
+ 106      + _recv: (14)
+ 107      |    + _WIZCHIP_READ --> 33
+ 108      |    + _WIZCHIP_WRITE --> 19
+ 109      |    + _close --> 88
+ 110      |    + _getSn_RX_RSR --> 96
+ 111      |    + _getSn_TX_FSR --> 98
+ 112      |    + _wiz_recv_data: (17)
+ 113      |    |    + _WIZCHIP_READ --> 33
+ 114      |    |    + _WIZCHIP_READ_BUF --> 46
+ 115      |    |    + _WIZCHIP_WRITE --> 19
           |    | 
           | 
- 111      + _save_ip_to_eeprom: (4)
- 112      |    + _ee_unlock: (2)
- 113      |    + _ee_wait_done: (2)
+ 116      + _save_ip_to_eeprom: (4)
+ 117      |    + _ee_unlock: (2)
+ 118      |    + _ee_wait_done: (2)
           | 
- 114      + _send: (12)
- 115      |    + _WIZCHIP_READ --> 33
- 116      |    + _WIZCHIP_WRITE --> 19
- 117      |    + _close --> 83
- 118      |    + _getSn_TX_FSR --> 93
- 119      |    + _wiz_send_data: (17)
- 120      |    |    + _WIZCHIP_READ --> 33
- 121      |    |    + _WIZCHIP_WRITE --> 19
- 122      |    |    + _WIZCHIP_WRITE_BUF --> 60
+ 119      + _send: (12)
+ 120      |    + _WIZCHIP_READ --> 33
+ 121      |    + _WIZCHIP_WRITE --> 19
+ 122      |    + _close --> 88
+ 123      |    + _getSn_TX_FSR --> 98
+ 124      |    + _wiz_send_data: (17)
+ 125      |    |    + _WIZCHIP_READ --> 33
+ 126      |    |    + _WIZCHIP_WRITE --> 19
+ 127      |    |    + _WIZCHIP_WRITE_BUF --> 60
           |    | 
           | 
- 123      + _socket: (11)
- 124      |    + _WIZCHIP_READ --> 33
- 125      |    + _WIZCHIP_READ_BUF --> 46
- 126      |    + _WIZCHIP_WRITE --> 19
- 127      |    + _close --> 83
+ 128      + _socket: (11)
+ 129      |    + _WIZCHIP_READ --> 33
+ 130      |    + _WIZCHIP_READ_BUF --> 46
+ 131      |    + _WIZCHIP_WRITE --> 19
+ 132      |    + _close --> 88
           | 
- 128      + _wizchip_recover: (2)
- 129      |    + _W5500_Init --> 15
- 130      |    + _W5500_Reset --> 75
- 131      |    + _close --> 83
+ 133      + _wizchip_recover: (2)
+ 134      |    + _W5500_Init --> 15
+ 135      |    + _W5500_Reset --> 75
+ 136      |    + _close --> 88
           | 
- 132      + _wizchip_setnetinfo --> 73
+ 137      + _wizchip_setnetinfo --> 73
        
- 133 > _wizchip_spi_readburst: (4)
+ 138 > _wizchip_spi_readburst: (4)
 
- 134 > _wizchip_spi_writeburst: (4)
+ 139 > _wizchip_spi_writeburst: (4)
 
- 135 > f_NonHandledInterrupt: (6)
+ 140 > f_NonHandledInterrupt: (6)
 
- 136   _CLK_HSIPrescalerConfig --> 3
+ 141   _CLK_HSIPrescalerConfig --> 3
 
- 137   _GPIO_Config --> 4
+ 142   _GPIO_Config --> 4
 
- 138   _GPIO_Init --> 5
+ 143   _GPIO_Init --> 5
 
- 139   _GPIO_ReadInputPin --> 6
+ 144   _GPIO_ReadInputPin --> 6
 
- 140   _GPIO_WriteHigh --> 7
+ 145   _GPIO_WriteHigh --> 7
 
- 141   _GPIO_WriteLow --> 8
+ 146   _GPIO_WriteLow --> 8
 
- 142   _IWDG_Config --> 9
+ 147   _IWDG_Config --> 9
 
- 143   _SPI_Cmd --> 12
+ 148   _SPI_Cmd --> 12
 
- 144   _SPI_Config --> 10
+ 149   _SPI_Config --> 10
 
- 145   _SPI_DeInit --> 13
+ 150   _SPI_DeInit --> 13
 
- 146   _SPI_GetFlagStatus: (3)
+ 151   _SPI_GetFlagStatus: (3)
 
- 147   _SPI_Init --> 14
+ 152   _SPI_Init --> 14
 
- 148   _SPI_ReceiveData: (2)
+ 153   _SPI_ReceiveData: (2)
 
- 149   _SPI_SendData: (2)
+ 154   _SPI_SendData: (2)
 
- 150   _W5500_Init --> 15
+ 155   _W5500_Init --> 15
 
- 151   _W5500_Reset --> 75
+ 156   _W5500_Reset --> 75
 
- 152   _WIZCHIP_READ --> 33
+ 157   _WIZCHIP_READ --> 33
 
- 153   _WIZCHIP_READ_BUF --> 46
+ 158   _WIZCHIP_READ_BUF --> 46
 
- 154   _WIZCHIP_WRITE --> 19
+ 159   _WIZCHIP_WRITE --> 19
 
- 155   _WIZCHIP_WRITE_BUF --> 60
+ 160   _WIZCHIP_WRITE_BUF --> 60
 
- 156   _apply_default_ip --> 82
+ 161   _apply_default_ip --> 82
 
- 157   _close --> 83
+ 162   _boot_relay_indicator --> 83
 
- 158   _delay_ms --> 79
+ 163   _build_status_frame --> 87
 
- 159   _disconnect --> 87
+ 164   _close --> 88
 
- 160   _ee_unlock --> 112
+ 165   _delay_ms --> 79
 
- 161   _ee_wait_done --> 113
+ 166   _disconnect --> 92
 
- 162   _getSn_RX_RSR --> 91
+ 167   _ee_unlock --> 117
 
- 163   _getSn_TX_FSR --> 93
+ 168   _ee_wait_done --> 118
 
- 164   _listen --> 95
+ 169   _getSn_RX_RSR --> 96
 
- 165   _load_ip_from_eeprom --> 99
+ 170   _getSn_TX_FSR --> 98
 
- 166   _parse_ip --> 100
+ 171   _listen --> 100
 
- 167   _recv --> 101
+ 172   _load_ip_from_eeprom --> 104
 
- 168   _reg_wizchip_cs_cbfunc --> 16
+ 173   _parse_ip --> 105
 
- 169   _reg_wizchip_spi_cbfunc --> 17
+ 174   _recv --> 106
 
- 170   _save_ip_to_eeprom --> 111
+ 175   _reg_wizchip_cs_cbfunc --> 16
 
- 171   _send --> 114
+ 176   _reg_wizchip_spi_cbfunc --> 17
 
- 172   _socket --> 123
+ 177   _save_ip_to_eeprom --> 116
 
- 173   _spi_readbyte: (2)
- 174      + _SPI_GetFlagStatus --> 146
- 175      + _SPI_ReceiveData --> 148
- 176      + _SPI_SendData --> 149
+ 178   _send --> 119
+
+ 179   _socket --> 128
+
+ 180   _spi_readbyte: (2)
+ 181      + _SPI_GetFlagStatus --> 151
+ 182      + _SPI_ReceiveData --> 153
+ 183      + _SPI_SendData --> 154
        
- 177   _spi_writebyte: (2)
- 178      + _SPI_GetFlagStatus --> 146
- 179      + _SPI_ReceiveData --> 148
- 180      + _SPI_SendData --> 149
+ 184   _spi_writebyte: (2)
+ 185      + _SPI_GetFlagStatus --> 151
+ 186      + _SPI_ReceiveData --> 153
+ 187      + _SPI_SendData --> 154
        
- 181   _wiz_recv_data --> 107
+ 188   _wiz_recv_data --> 112
 
- 182   _wiz_send_data --> 119
+ 189   _wiz_send_data --> 124
 
- 183   _wizchip_bus_readdata: (6)
+ 190   _wizchip_bus_readdata: (6)
 
- 184   _wizchip_bus_writedata: (7)
+ 191   _wizchip_bus_writedata: (7)
 
- 185   _wizchip_cris_enter: (2)
+ 192   _wizchip_cris_enter: (2)
 
- 186   _wizchip_cris_exit: (2)
+ 193   _wizchip_cris_exit: (2)
 
- 187   _wizchip_cs_deselect: (2)
+ 194   _wizchip_cs_deselect: (2)
 
- 188   _wizchip_cs_select: (2)
+ 195   _wizchip_cs_select: (2)
 
- 189   _wizchip_deselect: (2)
- 190      + _GPIO_WriteHigh --> 7
+ 196   _wizchip_deselect: (2)
+ 197      + _GPIO_WriteHigh --> 7
        
- 191   _wizchip_init --> 18
+ 198   _wizchip_init --> 18
 
- 192   _wizchip_recover --> 128
+ 199   _wizchip_recover --> 133
 
- 193   _wizchip_select: (2)
- 194      + _GPIO_WriteLow --> 8
+ 200   _wizchip_select: (2)
+ 201      + _GPIO_WriteLow --> 8
        
- 195   _wizchip_setnetinfo --> 73
+ 202   _wizchip_setnetinfo --> 73
 
- 196   _wizchip_spi_readbyte: (2)
+ 203   _wizchip_spi_readbyte: (2)
 
- 197   _wizchip_spi_writebyte: (2)
+ 204   _wizchip_spi_writebyte: (2)
 
- 198   _wizchip_sw_reset --> 32
+ 205   _wizchip_sw_reset --> 32
 
 
 
@@ -504,48 +516,48 @@ Stack size: 100
                                Symbols
                                -------
 
-_CLK_HSIPrescalerConfig   0000814d   defined in Debug\stm8s_clk.o section .text
+_CLK_HSIPrescalerConfig   00008153   defined in Debug\stm8s_clk.o section .text
                                      used in Debug\main.o
-_GPIO_Config              0000845f   defined in Debug\main.o section .text
-_GPIO_Init                00008160   defined in Debug\stm8s_gpio.o section .text
+_GPIO_Config              000084e0   defined in Debug\main.o section .text
+_GPIO_Init                00008166   defined in Debug\stm8s_gpio.o section .text
                                      used in Debug\main.o
-_GPIO_ReadInputPin        000081d7   defined in Debug\stm8s_gpio.o section .text
+_GPIO_ReadInputPin        000081dd   defined in Debug\stm8s_gpio.o section .text
                                      used in Debug\main.o
-_GPIO_WriteHigh           000081c8   defined in Debug\stm8s_gpio.o section .text
+_GPIO_WriteHigh           000081ce   defined in Debug\stm8s_gpio.o section .text
                                      used in Debug\main.o
-_GPIO_WriteLow            000081cf   defined in Debug\stm8s_gpio.o section .text
+_GPIO_WriteLow            000081d5   defined in Debug\stm8s_gpio.o section .text
                                      used in Debug\main.o
-_IWDG_Config              0000844e   defined in Debug\main.o section .text
-_SPI_Cmd                  0000822a   defined in Debug\stm8s_spi.o section .text
+_IWDG_Config              000084cf   defined in Debug\main.o section .text
+_SPI_Cmd                  00008230   defined in Debug\stm8s_spi.o section .text
                                      used in Debug\main.o
-_SPI_Config               000083aa   defined in Debug\main.o section .text
-_SPI_DeInit               000081de   defined in Debug\stm8s_spi.o section .text
+_SPI_Config               0000842b   defined in Debug\main.o section .text
+_SPI_DeInit               000081e4   defined in Debug\stm8s_spi.o section .text
                                      used in Debug\main.o
-_SPI_GetFlagStatus        00008240   defined in Debug\stm8s_spi.o section .text
+_SPI_GetFlagStatus        00008246   defined in Debug\stm8s_spi.o section .text
                                      used in Debug\main.o
-_SPI_Init                 000081f3   defined in Debug\stm8s_spi.o section .text
+_SPI_Init                 000081f9   defined in Debug\stm8s_spi.o section .text
                                      used in Debug\main.o
-_SPI_ReceiveData          0000823c   defined in Debug\stm8s_spi.o section .text
+_SPI_ReceiveData          00008242   defined in Debug\stm8s_spi.o section .text
                                      used in Debug\main.o
-_SPI_SendData             00008238   defined in Debug\stm8s_spi.o section .text
+_SPI_SendData             0000823e   defined in Debug\stm8s_spi.o section .text
                                      used in Debug\main.o
-_W5500_Init               0000841d   defined in Debug\main.o section .text
-_W5500_Reset              000083f3   defined in Debug\main.o section .text
-_WIZCHIP                  00000045   defined in Debug\wizchip_conf.o section .bsct, initialized
+_W5500_Init               0000849e   defined in Debug\main.o section .text
+_W5500_Reset              00008474   defined in Debug\main.o section .text
+_WIZCHIP                  0000004b   defined in Debug\wizchip_conf.o section .bsct, initialized
                                      used in Debug\w5500.o
-_WIZCHIP_READ             00009312   defined in Debug\w5500.o section .text
+_WIZCHIP_READ             00009407   defined in Debug\w5500.o section .text
                                      used in Debug\main.o Debug\socket.o
                                              Debug\wizchip_conf.o
-_WIZCHIP_READ_BUF         000093c0   defined in Debug\w5500.o section .text
+_WIZCHIP_READ_BUF         000094b5   defined in Debug\w5500.o section .text
                                      used in Debug\socket.o Debug\wizchip_conf.o
-_WIZCHIP_WRITE            00009367   defined in Debug\w5500.o section .text
+_WIZCHIP_WRITE            0000945c   defined in Debug\w5500.o section .text
                                      used in Debug\main.o Debug\socket.o
                                              Debug\wizchip_conf.o
-_WIZCHIP_WRITE_BUF        00009432   defined in Debug\w5500.o section .text
+_WIZCHIP_WRITE_BUF        00009527   defined in Debug\w5500.o section .text
                                      used in Debug\wizchip_conf.o
 __endmem                  000001ff   defined in command file
                                      *** not used ***
-__endzp                   0000008c   defined in command file section .ubsct
+__endzp                   00000092   defined in command file section .ubsct
                                      used in C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\crtsi0.sm8
 __idesc__                 00008098   defined in linker section .init
                                      used in C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\crtsi0.sm8
@@ -555,78 +567,81 @@ __stack                   000003ff   defined in command file
                                      used in C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\crtsi0.sm8
 __startmem                00000100   defined in command file section .bss
                                      *** not used ***
-__stext                   000080fd   defined in C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\crtsi0.sm8 section .text
+__stext                   00008103   defined in C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\crtsi0.sm8 section .text
                                      used in Debug\stm8_interrupt_vector.o
 __vectab                  00008000   defined in Debug\stm8_interrupt_vector.o section .const
-_apply_default_ip         000082b5   defined in Debug\main.o section .text
-_close                    00008bff   defined in Debug\socket.o section .text
+_apply_default_ip         000082bb   defined in Debug\main.o section .text
+_boot_relay_indicator     0000855a   defined in Debug\main.o section .text
+_build_status_frame       0000834b   defined in Debug\main.o section .text
+_close                    00008cf4   defined in Debug\socket.o section .text
                                      used in Debug\main.o
-_delay_ms                 00008345   defined in Debug\main.o section .text
-_disconnect               00008db8   defined in Debug\socket.o section .text
+_delay_ms                 000083c6   defined in Debug\main.o section .text
+_disconnect               00008ead   defined in Debug\socket.o section .text
                                      used in Debug\main.o
-_ee_unlock                00008253   defined in Debug\main.o section .text
-_ee_wait_done             00008263   defined in Debug\main.o section .text
-_exit                     0000814b   defined in C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\crtsi0.sm8 section .text
-_getSn_RX_RSR             00009556   defined in Debug\w5500.o section .text
+_ee_unlock                00008259   defined in Debug\main.o section .text
+_ee_wait_done             00008269   defined in Debug\main.o section .text
+_exit                     00008151   defined in C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\crtsi0.sm8 section .text
+_getSn_RX_RSR             0000964b   defined in Debug\w5500.o section .text
                                      used in Debug\main.o Debug\socket.o
-_getSn_TX_FSR             000094a6   defined in Debug\w5500.o section .text
+_getSn_TX_FSR             0000959b   defined in Debug\w5500.o section .text
                                      used in Debug\main.o Debug\socket.o
-_listen                   00008ce9   defined in Debug\socket.o section .text
+_listen                   00008dde   defined in Debug\socket.o section .text
                                      used in Debug\main.o
-_load_ip_from_eeprom      00008299   defined in Debug\main.o section .text
-_main                     000084d9   defined in Debug\main.o section .text
+_load_ip_from_eeprom      0000829f   defined in Debug\main.o section .text
+_main                     000085cd   defined in Debug\main.o section .text
                                      used in C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\crtsi0.sm8
 _netinfo                  00000010   defined in Debug\main.o section .bsct, initialized
-_parse_ip                 000082c6   defined in Debug\main.o section .text
-_recv                     00009147   defined in Debug\socket.o section .text
+_parse_ip                 000082cc   defined in Debug\main.o section .text
+_recv                     0000923c   defined in Debug\socket.o section .text
                                      used in Debug\main.o
-_reg_wizchip_cs_cbfunc    000097b9   defined in Debug\wizchip_conf.o section .text
+_reg_wizchip_cs_cbfunc    000098ae   defined in Debug\wizchip_conf.o section .text
                                      used in Debug\main.o
-_reg_wizchip_spi_cbfunc   000097d9   defined in Debug\wizchip_conf.o section .text
+_reg_wizchip_spi_cbfunc   000098ce   defined in Debug\wizchip_conf.o section .text
                                      used in Debug\main.o
-_rxbuf                    0000005d   defined in Debug\main.o section .ubsct
+_relay_state              00000027   defined in Debug\main.o section .bsct, initialized
+_rxbuf                    00000063   defined in Debug\main.o section .ubsct
 _rxsize                   00000008   defined in Debug\main.o section .bsct, initialized
-_save_ip_to_eeprom        0000826b   defined in Debug\main.o section .text
-_send                     00008ee1   defined in Debug\socket.o section .text
+_save_ip_to_eeprom        00008271   defined in Debug\main.o section .text
+_send                     00008fd6   defined in Debug\socket.o section .text
                                      used in Debug\main.o
-_sock_pack_info           0000003d   defined in Debug\socket.o section .bsct, initialized
-_socket                   00008a25   defined in Debug\socket.o section .text
+_sock_pack_info           00000043   defined in Debug\socket.o section .bsct, initialized
+_socket                   00008b1a   defined in Debug\socket.o section .text
                                      used in Debug\main.o
-_spi_readbyte             00008399   defined in Debug\main.o section .text
-_spi_writebyte            00008382   defined in Debug\main.o section .text
+_spi_readbyte             0000841a   defined in Debug\main.o section .text
+_spi_writebyte            00008403   defined in Debug\main.o section .text
 _txsize                   00000000   defined in Debug\main.o section .bsct, initialized
-_wiz_recv_data            000096d6   defined in Debug\w5500.o section .text
+_wiz_recv_data            000097cb   defined in Debug\w5500.o section .text
                                      used in Debug\socket.o
-_wiz_send_data            00009606   defined in Debug\w5500.o section .text
+_wiz_send_data            000096fb   defined in Debug\w5500.o section .text
                                      used in Debug\socket.o
-_wizchip_bus_readdata     000097aa   defined in Debug\wizchip_conf.o section .text
-_wizchip_bus_writedata    000097ae   defined in Debug\wizchip_conf.o section .text
-_wizchip_cris_enter       000097a6   defined in Debug\wizchip_conf.o section .text
-_wizchip_cris_exit        000097a7   defined in Debug\wizchip_conf.o section .text
-_wizchip_cs_deselect      000097a9   defined in Debug\wizchip_conf.o section .text
-_wizchip_cs_select        000097a8   defined in Debug\wizchip_conf.o section .text
-_wizchip_deselect         00008378   defined in Debug\main.o section .text
-_wizchip_init             000098cf   defined in Debug\wizchip_conf.o section .text
+_wizchip_bus_readdata     0000989f   defined in Debug\wizchip_conf.o section .text
+_wizchip_bus_writedata    000098a3   defined in Debug\wizchip_conf.o section .text
+_wizchip_cris_enter       0000989b   defined in Debug\wizchip_conf.o section .text
+_wizchip_cris_exit        0000989c   defined in Debug\wizchip_conf.o section .text
+_wizchip_cs_deselect      0000989e   defined in Debug\wizchip_conf.o section .text
+_wizchip_cs_select        0000989d   defined in Debug\wizchip_conf.o section .text
+_wizchip_deselect         000083f9   defined in Debug\main.o section .text
+_wizchip_init             000099c4   defined in Debug\wizchip_conf.o section .text
                                      used in Debug\main.o
-_wizchip_recover          00008445   defined in Debug\main.o section .text
-_wizchip_select           0000836e   defined in Debug\main.o section .text
-_wizchip_setnetinfo       0000999c   defined in Debug\wizchip_conf.o section .text
+_wizchip_recover          000084c6   defined in Debug\main.o section .text
+_wizchip_select           000083ef   defined in Debug\main.o section .text
+_wizchip_setnetinfo       00009a91   defined in Debug\wizchip_conf.o section .text
                                      used in Debug\main.o
-_wizchip_spi_readburst    000097b7   defined in Debug\wizchip_conf.o section .text
-_wizchip_spi_readbyte     000097b4   defined in Debug\wizchip_conf.o section .text
-_wizchip_spi_writeburst   000097b8   defined in Debug\wizchip_conf.o section .text
-_wizchip_spi_writebyte    000097b6   defined in Debug\wizchip_conf.o section .text
-_wizchip_sw_reset         000097fe   defined in Debug\wizchip_conf.o section .text
-c_itolx                   00009a16   defined in (C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\libm0.sm8)itolx.o section .text
+_wizchip_spi_readburst    000098ac   defined in Debug\wizchip_conf.o section .text
+_wizchip_spi_readbyte     000098a9   defined in Debug\wizchip_conf.o section .text
+_wizchip_spi_writeburst   000098ad   defined in Debug\wizchip_conf.o section .text
+_wizchip_spi_writebyte    000098ab   defined in Debug\wizchip_conf.o section .text
+_wizchip_sw_reset         000098f3   defined in Debug\wizchip_conf.o section .text
+c_itolx                   00009b0b   defined in (C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\libm0.sm8)itolx.o section .text
                                      used in Debug\socket.o Debug\w5500.o
                                              Debug\wizchip_conf.o
-c_ladd                    00009a24   defined in (C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\libm0.sm8)ladd.o section .text
+c_ladd                    00009b19   defined in (C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\libm0.sm8)ladd.o section .text
                                      used in Debug\w5500.o
-c_lcmp                    00009a3c   defined in (C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\libm0.sm8)lcmp.o section .text
+c_lcmp                    00009b31   defined in (C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\libm0.sm8)lcmp.o section .text
                                      used in Debug\main.o
-c_lgsbc                   00009a5c   defined in (C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\libm0.sm8)lgsbc.o section .text
+c_lgsbc                   00009b51   defined in (C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\libm0.sm8)lgsbc.o section .text
                                      used in Debug\socket.o
-c_lreg                    00000082   defined in (C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\libm0.sm8)lreg.o section .ubsct
+c_lreg                    00000088   defined in (C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\libm0.sm8)lreg.o section .ubsct
                                      used in Debug\socket.o Debug\w5500.o
                                              Debug\wizchip_conf.o
                                              (C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\libm0.sm8)itolx.o
@@ -636,23 +651,23 @@ c_lreg                    00000082   defined in (C:\Program Files (x86)\COSMIC\F
                                              (C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\libm0.sm8)rtol.o
                                              (C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\libm0.sm8)utolx.o
                                              (C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\libm0.sm8)umul.o
-c_ltor                    00009a72   defined in (C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\libm0.sm8)ltor.o section .text
+c_ltor                    00009b67   defined in (C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\libm0.sm8)ltor.o section .text
                                      used in Debug\main.o
-c_lzmp                    00009a84   defined in (C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\libm0.sm8)lzmp.o section .text
+c_lzmp                    00009b79   defined in (C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\libm0.sm8)lzmp.o section .text
                                      used in Debug\main.o Debug\socket.o
-c_rtol                    00009a97   defined in (C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\libm0.sm8)rtol.o section .text
+c_rtol                    00009b8c   defined in (C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\libm0.sm8)rtol.o section .text
                                      used in Debug\main.o Debug\w5500.o
-c_uitolx                  00009aa9   defined in (C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\libm0.sm8)utolx.o section .text
+c_uitolx                  00009b9e   defined in (C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\libm0.sm8)utolx.o section .text
                                      used in Debug\main.o Debug\socket.o
-c_umul                    00009ab0   defined in (C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\libm0.sm8)umul.o section .text
+c_umul                    00009ba5   defined in (C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\libm0.sm8)umul.o section .text
                                      used in Debug\w5500.o
-c_x                       00000086   defined in (C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\libm0.sm8)xreg.o section .ubsct
+c_x                       0000008c   defined in (C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\libm0.sm8)xreg.o section .ubsct
                                      used in C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\crtsi0.sm8
                                              (C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\libm0.sm8)umul.o
                                              (C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\libm0.sm8)xymov.o
-c_xymov                   00009aec   defined in (C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\libm0.sm8)xymov.o section .text
+c_xymov                   00009be1   defined in (C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\libm0.sm8)xymov.o section .text
                                      used in Debug\main.o
-c_y                       00000089   defined in (C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\libm0.sm8)yreg.o section .ubsct
+c_y                       0000008f   defined in (C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\libm0.sm8)yreg.o section .ubsct
                                      used in C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\crtsi0.sm8
                                              (C:\Program Files (x86)\COSMIC\FSE_Compilers\CXSTM8\lib\libm0.sm8)umul.o
-f_NonHandledInterrupt     00009b2b   defined in Debug\stm8_interrupt_vector.o section .text
+f_NonHandledInterrupt     00009c20   defined in Debug\stm8_interrupt_vector.o section .text

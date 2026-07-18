@@ -35,9 +35,11 @@
 #define TCP_PORT       5000
 
 
-uint8_t txsize[8]={8,8,0,0,0,0,0,0};
-uint8_t rxsize[8]={8,8,0,0,0,0,0,0};
-uint8_t changed = 0;
+/* Only socket 0 is used - give it the whole 16KB tx/rx buffer instead of
+ * splitting it with the unused socket 1, so a burst of input-status sends
+ * has as much headroom as possible before TX_FSR runs out. */
+uint8_t txsize[8]={16,0,0,0,0,0,0,0};
+uint8_t rxsize[8]={16,0,0,0,0,0,0,0};
 uint8_t rxbuf[32];
 
 wiz_NetInfo netinfo=
@@ -144,6 +146,26 @@ void W5500_Init(void)
 
     wizchip_setnetinfo(&netinfo);
 }
+
+/* Called when a socket op reports SOCKERR_TIMEOUT, i.e. the W5500 hardware
+ * register polling itself timed out (SPI got corrupted/stuck, e.g. from
+ * relay-switching EMI) rather than just a normal TCP disconnect. A plain
+ * close()/disconnect() can't fix that, so re-do the full hardware reset. */
+void wizchip_recover(void)
+{
+    close(SOCK_TCPS);
+    W5500_Reset();
+    W5500_Init();
+}
+
+////////////////////////////////////////////////////
+void IWDG_Config(void)
+{
+    IWDG->KR  = 0xCC; /* start the independent watchdog */
+    IWDG->KR  = 0x55; /* unlock PR/RLR */
+    IWDG->PR  = 0x06; /* /256 prescaler */
+    IWDG->RLR = 0xFF; /* ~2s timeout: last-resort recovery if the loop ever truly wedges */
+}
 void GPIO_Config(void)
 {
         /* Relay Outputs */
@@ -165,9 +187,13 @@ void main(void)
     uint16_t len;
     uint8_t txbuf[6];
 
-    uint8_t curr_state[4];
+    uint8_t curr_state[4] = {'0','0','0','0'};
     uint8_t prev_state[4] = {'0','0','0','0'};
+    uint8_t raw_state[4]  = {'0','0','0','0'};
+    uint8_t last_raw[4]   = {'0','0','0','0'};
     uint8_t changed;
+
+    int32_t rlen, slen;
 
     uint16_t send_timer = 0;
 
@@ -175,12 +201,15 @@ void main(void)
 
     SPI_Config();
     GPIO_Config();
+    IWDG_Config();
 
     W5500_Reset();
     W5500_Init();
 
     while(1)
     {
+        IWDG->KR = 0xAA;   /* refresh: proves the loop is still alive */
+
         switch(getSn_SR(SOCK_TCPS))
         {
         case SOCK_CLOSED:
@@ -213,10 +242,14 @@ void main(void)
                 txbuf[5]='\n';
 
                 if(getSn_TX_FSR(SOCK_TCPS) >= 12)
-                    send(SOCK_TCPS, txbuf, 6);
+                {
+                    slen = send(SOCK_TCPS, txbuf, 6);
+                    if(slen == SOCKERR_TIMEOUT) { wizchip_recover(); break; }
+                    else if(slen <= 0) { disconnect(SOCK_TCPS); break; }
+                }
             }
 
-            /* ✅ RECEIVE COMMAND */
+            /* RECEIVE COMMAND(S) - a burst can queue more than one "Rx,y" in the buffer */
             len = getSn_RX_RSR(SOCK_TCPS);
 
             if(len >= 4)
@@ -224,50 +257,80 @@ void main(void)
                 if(len > sizeof(rxbuf)-1)
                     len = sizeof(rxbuf)-1;
 
-                recv(SOCK_TCPS, rxbuf, len);
+                rlen = recv(SOCK_TCPS, rxbuf, len);
 
-                if(rxbuf[0]=='R' && rxbuf[2]==',')
+                if(rlen == SOCKERR_TIMEOUT) { wizchip_recover(); break; }
+                else if(rlen < 0) { disconnect(SOCK_TCPS); break; }
+
                 {
-                    switch(rxbuf[1])
+                    uint16_t idx = 0;
+                    while((idx + 4) <= (uint16_t)rlen)
                     {
-                        case '1':
-                            if(rxbuf[3]=='1') GPIO_WriteHigh(GPIOB,GPIO_PIN_3);
-                            else GPIO_WriteLow(GPIOB,GPIO_PIN_3);
-                            break;
+                        if(rxbuf[idx]=='R' && rxbuf[idx+2]==',')
+                        {
+                            switch(rxbuf[idx+1])
+                            {
+                                case '1':
+                                    if(rxbuf[idx+3]=='1') GPIO_WriteHigh(GPIOB,GPIO_PIN_3);
+                                    else GPIO_WriteLow(GPIOB,GPIO_PIN_3);
+                                    break;
 
-                        case '2':
-                            if(rxbuf[3]=='1') GPIO_WriteHigh(GPIOB,GPIO_PIN_2);
-                            else GPIO_WriteLow(GPIOB,GPIO_PIN_2);
-                            break;
+                                case '2':
+                                    if(rxbuf[idx+3]=='1') GPIO_WriteHigh(GPIOB,GPIO_PIN_2);
+                                    else GPIO_WriteLow(GPIOB,GPIO_PIN_2);
+                                    break;
 
-                        case '3':
-                            if(rxbuf[3]=='1') GPIO_WriteHigh(GPIOB,GPIO_PIN_1);
-                            else GPIO_WriteLow(GPIOB,GPIO_PIN_1);
-                            break;
+                                case '3':
+                                    if(rxbuf[idx+3]=='1') GPIO_WriteHigh(GPIOB,GPIO_PIN_1);
+                                    else GPIO_WriteLow(GPIOB,GPIO_PIN_1);
+                                    break;
 
-                        case '4':
-                            if(rxbuf[3]=='1') GPIO_WriteHigh(GPIOB,GPIO_PIN_0);
-                            else GPIO_WriteLow(GPIOB,GPIO_PIN_0);
-                            break;
+                                case '4':
+                                    if(rxbuf[idx+3]=='1') GPIO_WriteHigh(GPIOB,GPIO_PIN_0);
+                                    else GPIO_WriteLow(GPIOB,GPIO_PIN_0);
+                                    break;
 
-                        case '5':
-                            if(rxbuf[3]=='1') GPIO_WriteHigh(GPIOC,GPIO_PIN_3);
-                            else GPIO_WriteLow(GPIOC,GPIO_PIN_3);
-                            break;
+                                case '5':
+                                    if(rxbuf[idx+3]=='1') GPIO_WriteHigh(GPIOC,GPIO_PIN_3);
+                                    else GPIO_WriteLow(GPIOC,GPIO_PIN_3);
+                                    break;
 
-                        case '6':
-                            if(rxbuf[3]=='1') GPIO_WriteHigh(GPIOC,GPIO_PIN_4);
-                            else GPIO_WriteLow(GPIOC,GPIO_PIN_4);
-                            break;
+                                case '6':
+                                    if(rxbuf[idx+3]=='1') GPIO_WriteHigh(GPIOC,GPIO_PIN_4);
+                                    else GPIO_WriteLow(GPIOC,GPIO_PIN_4);
+                                    break;
+                            }
+                            idx += 4;
+                        }
+                        else
+                        {
+                            idx += 1;   /* resync on unexpected byte instead of losing the rest */
+                        }
                     }
                 }
             }
 
-            /* ✅ READ INPUT */
-            curr_state[0]=(GPIO_ReadInputPin(GPIOD,GPIO_PIN_2)==RESET)?'1':'0';
-            curr_state[1]=(GPIO_ReadInputPin(GPIOD,GPIO_PIN_3)==RESET)?'1':'0';
-            curr_state[2]=(GPIO_ReadInputPin(GPIOD,GPIO_PIN_4)==RESET)?'1':'0';
-            curr_state[3]=(GPIO_ReadInputPin(GPIOD,GPIO_PIN_7)==RESET)?'1':'0';
+            /* READ INPUT - debounced: only accept a reading once it's stable
+             * across two consecutive loop passes (~10-20ms), so contact
+             * bounce / EMI noise on the DI lines can't flood the socket
+             * layer with spurious instant-trigger sends. */
+            raw_state[0]=(GPIO_ReadInputPin(GPIOD,GPIO_PIN_2)==RESET)?'1':'0';
+            raw_state[1]=(GPIO_ReadInputPin(GPIOD,GPIO_PIN_3)==RESET)?'1':'0';
+            raw_state[2]=(GPIO_ReadInputPin(GPIOD,GPIO_PIN_4)==RESET)?'1':'0';
+            raw_state[3]=(GPIO_ReadInputPin(GPIOD,GPIO_PIN_7)==RESET)?'1':'0';
+
+            if(raw_state[0]==last_raw[0] && raw_state[1]==last_raw[1] &&
+               raw_state[2]==last_raw[2] && raw_state[3]==last_raw[3])
+            {
+                curr_state[0]=raw_state[0];
+                curr_state[1]=raw_state[1];
+                curr_state[2]=raw_state[2];
+                curr_state[3]=raw_state[3];
+            }
+            last_raw[0]=raw_state[0];
+            last_raw[1]=raw_state[1];
+            last_raw[2]=raw_state[2];
+            last_raw[3]=raw_state[3];
 
             changed =
                 (curr_state[0]!=prev_state[0]) ||
@@ -291,15 +354,15 @@ void main(void)
 
                 if(getSn_TX_FSR(SOCK_TCPS) >= 12)
                 {
-                    if(send(SOCK_TCPS, txbuf, 6) <= 0)
-                    {
-                        disconnect(SOCK_TCPS);
-                        break;
-                    }
+                    slen = send(SOCK_TCPS, txbuf, 6);
+                    if(slen == SOCKERR_TIMEOUT) { wizchip_recover(); break; }
+                    else if(slen <= 0) { disconnect(SOCK_TCPS); break; }
                 }
             }
 
-            /* ✅ TRIGGER (instant send) */
+            /* TRIGGER (instant send) - prev_state only advances once the
+             * change has actually gone out, so a momentarily-full TX buffer
+             * can't silently drop an input transition. */
             if(changed)
             {
                 txbuf[0]=curr_state[0];
@@ -311,13 +374,16 @@ void main(void)
 
                 if(getSn_TX_FSR(SOCK_TCPS) >= 12)
                 {
-                    send(SOCK_TCPS, txbuf, 6);
-                }
+                    slen = send(SOCK_TCPS, txbuf, 6);
+                    if(slen == SOCKERR_TIMEOUT) { wizchip_recover(); break; }
+                    else if(slen <= 0) { disconnect(SOCK_TCPS); break; }
 
-                prev_state[0]=curr_state[0];
-                prev_state[1]=curr_state[1];
-                prev_state[2]=curr_state[2];
-                prev_state[3]=curr_state[3];
+                    prev_state[0]=curr_state[0];
+                    prev_state[1]=curr_state[1];
+                    prev_state[2]=curr_state[2];
+                    prev_state[3]=curr_state[3];
+                }
+                /* else: TX buffer momentarily full - retry next pass, 'changed' stays true */
             }
 
             delay_ms(10);   // ✅ keeps loop stable

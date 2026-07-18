@@ -15,6 +15,12 @@ uint8_t  sock_pack_info[_WIZCHIP_SOCK_NUM_] = {0,};
 #define CHECK_SOCKINIT()     do { if((getSn_SR(sn) != SOCK_INIT)) return SOCKERR_SOCKINIT; } while(0)
 #define CHECK_SOCKDATA()     do { if(len == 0) return SOCKERR_DATALEN; } while(0)
 
+/* Bounds every busy-wait on a W5500 hardware register so a corrupted SPI
+ * transaction (e.g. EMI from relay switching) can never lock up the MCU
+ * forever; the caller gets SOCKERR_TIMEOUT back instead of hanging. */
+#define WIZ_REG_TIMEOUT      3000
+#define WAIT_WHILE(cond, errret)  do { uint16_t _wt = WIZ_REG_TIMEOUT; while(cond) { if(--_wt == 0) return (errret); } } while(0)
+
 // Only leave W5500-specific code in all API function bodies
 // For brevity, only socket(), listen(), send(), recv(), close() shown (repeat for all)
 
@@ -60,26 +66,26 @@ int8_t socket(uint8_t sn, uint8_t protocol, uint16_t port, uint8_t flag) {
     }
     setSn_PORT(sn, port);
     setSn_CR(sn, Sn_CR_OPEN);
-    while(getSn_CR(sn));
+    WAIT_WHILE(getSn_CR(sn), SOCKERR_TIMEOUT);
     sock_io_mode &= ~(1 << sn);
     sock_io_mode |= ((flag & SF_IO_NONBLOCK) << sn);
     sock_is_sending &= ~(1 << sn);
     sock_remained_size[sn] = 0;
     sock_pack_info[sn] = 0;
-    while(getSn_SR(sn) == SOCK_CLOSED);
+    WAIT_WHILE(getSn_SR(sn) == SOCK_CLOSED, SOCKERR_TIMEOUT);
     return (int8_t)sn;
 }
 
 int8_t close(uint8_t sn) {
     CHECK_SOCKNUM();
     setSn_CR(sn, Sn_CR_CLOSE);
-    while(getSn_CR(sn));
+    WAIT_WHILE(getSn_CR(sn), SOCKERR_TIMEOUT);
     setSn_IR(sn, 0xFF);
     sock_io_mode &= ~(1 << sn);
     sock_is_sending &= ~(1 << sn);
     sock_remained_size[sn] = 0;
     sock_pack_info[sn] = 0;
-    while(getSn_SR(sn) != SOCK_CLOSED);
+    WAIT_WHILE(getSn_SR(sn) != SOCK_CLOSED, SOCKERR_TIMEOUT);
     return SOCK_OK;
 }
 
@@ -88,7 +94,7 @@ int8_t listen(uint8_t sn) {
     CHECK_SOCKMODE(Sn_MR_TCP);
     CHECK_SOCKINIT();
     setSn_CR(sn, Sn_CR_LISTEN);
-    while(getSn_CR(sn));
+    WAIT_WHILE(getSn_CR(sn), SOCKERR_TIMEOUT);
     while(getSn_SR(sn) != SOCK_LISTEN) {
         close(sn);
         return SOCKERR_SOCKCLOSED;
@@ -99,16 +105,23 @@ int8_t listen(uint8_t sn) {
 
 int8_t disconnect(uint8_t sn)
 {
+   uint32_t wt;
    CHECK_SOCKNUM();
    CHECK_SOCKMODE(Sn_MR_TCP);
 	setSn_CR(sn,Sn_CR_DISCON);
 	/* wait to process the command... */
-	while(getSn_CR(sn));
+	WAIT_WHILE(getSn_CR(sn), SOCKERR_TIMEOUT);
 	sock_is_sending &= ~(1<<sn);
    if(sock_io_mode & (1<<sn)) return SOCK_BUSY;
+	wt = 200000UL; /* backstop in case Sn_IR_TIMEOUT itself can't be read back (SPI noise) */
 	while(getSn_SR(sn) != SOCK_CLOSED)
 	{
 	   if(getSn_IR(sn) & Sn_IR_TIMEOUT)
+	   {
+	      close(sn);
+	      return SOCKERR_TIMEOUT;
+	   }
+	   if(--wt == 0)
 	   {
 	      close(sn);
 	      return SOCKERR_TIMEOUT;
@@ -146,23 +159,31 @@ int32_t send(uint8_t sn, uint8_t * buf, uint16_t len)
    }
    freesize = getSn_TxMAX(sn);
    if (len > freesize) len = freesize; // check size not to exceed MAX size.
-   while(1)
    {
-      freesize = getSn_TX_FSR(sn);
-      tmp = getSn_SR(sn);
-      if ((tmp != SOCK_ESTABLISHED) && (tmp != SOCK_CLOSE_WAIT))
+      uint16_t wait = WIZ_REG_TIMEOUT; /* peer stopped reading -> don't wait forever for TX space */
+      while(1)
       {
-         close(sn);
-         return SOCKERR_SOCKSTATUS;
+         freesize = getSn_TX_FSR(sn);
+         tmp = getSn_SR(sn);
+         if ((tmp != SOCK_ESTABLISHED) && (tmp != SOCK_CLOSE_WAIT))
+         {
+            close(sn);
+            return SOCKERR_SOCKSTATUS;
+         }
+         if( (sock_io_mode & (1<<sn)) && (len > freesize) ) return SOCK_BUSY;
+         if(len <= freesize) break;
+         if(--wait == 0)
+         {
+            close(sn);
+            return SOCKERR_TIMEOUT;
+         }
       }
-      if( (sock_io_mode & (1<<sn)) && (len > freesize) ) return SOCK_BUSY;
-      if(len <= freesize) break;
    }
    wiz_send_data(sn, buf, len);
-   
+
    setSn_CR(sn,Sn_CR_SEND);
    /* wait to process the command... */
-   while(getSn_CR(sn));
+   WAIT_WHILE(getSn_CR(sn), SOCKERR_TIMEOUT);
    sock_is_sending |= (1 << sn);
    //M20150409 : Explicit Type Casting
    //return len;
@@ -181,35 +202,39 @@ int32_t recv(uint8_t sn, uint8_t * buf, uint16_t len)
    recvsize = getSn_RxMAX(sn);
    if(recvsize < len) len = recvsize;
 
-      while(1)
       {
-         recvsize = getSn_RX_RSR(sn);
-         tmp = getSn_SR(sn);
-         if (tmp != SOCK_ESTABLISHED)
+         uint16_t wait = WIZ_REG_TIMEOUT;
+         while(1)
          {
-            if(tmp == SOCK_CLOSE_WAIT)
+            recvsize = getSn_RX_RSR(sn);
+            tmp = getSn_SR(sn);
+            if (tmp != SOCK_ESTABLISHED)
             {
-               if(recvsize != 0) break;
-               else if(getSn_TX_FSR(sn) == getSn_TxMAX(sn))
+               if(tmp == SOCK_CLOSE_WAIT)
+               {
+                  if(recvsize != 0) break;
+                  else if(getSn_TX_FSR(sn) == getSn_TxMAX(sn))
+                  {
+                     close(sn);
+                     return SOCKERR_SOCKSTATUS;
+                  }
+               }
+               else
                {
                   close(sn);
                   return SOCKERR_SOCKSTATUS;
                }
             }
-            else
-            {
-               close(sn);
-               return SOCKERR_SOCKSTATUS;
-            }
-         }
-         if((sock_io_mode & (1<<sn)) && (recvsize == 0)) return SOCK_BUSY;
-         if(recvsize != 0) break;
-      };
+            if((sock_io_mode & (1<<sn)) && (recvsize == 0)) return SOCK_BUSY;
+            if(recvsize != 0) break;
+            if(--wait == 0) return SOCKERR_TIMEOUT;
+         };
+      }
 
-   if(recvsize < len) len = recvsize;   
+   if(recvsize < len) len = recvsize;
    wiz_recv_data(sn, buf, len);
    setSn_CR(sn,Sn_CR_RECV);
-   while(getSn_CR(sn));
+   WAIT_WHILE(getSn_CR(sn), SOCKERR_TIMEOUT);
 
    return (int32_t)len;
 }

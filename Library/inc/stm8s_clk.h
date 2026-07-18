@@ -331,9 +331,7 @@ typedef enum {
 #define IS_CLK_SWIMDIVIDER_OK(SWIMDIVIDER) (((SWIMDIVIDER) == CLK_SWIMDIVIDER_2) || ((SWIMDIVIDER) == CLK_SWIMDIVIDER_OTHER))
 
 
-void CLK_PeripheralClockConfig(CLK_Peripheral_TypeDef CLK_Peripheral, FunctionalState NewState);
 void CLK_HSIPrescalerConfig(CLK_Prescaler_TypeDef HSIPrescaler);
-uint32_t CLK_GetClockFreq(void);
 
 
 #endif 

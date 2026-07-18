@@ -65,10 +65,6 @@ void GPIO_Init(GPIO_TypeDef* GPIOx, GPIO_Pin_TypeDef GPIO_Pin, GPIO_Mode_TypeDef
   }
 }
 
-void GPIO_Write(GPIO_TypeDef* GPIOx, uint8_t PortVal)
-{
-  GPIOx->ODR = PortVal;
-}
 void GPIO_WriteHigh(GPIO_TypeDef* GPIOx, GPIO_Pin_TypeDef PortPins)
 {
   GPIOx->ODR |= (uint8_t)PortPins;

@@ -188,6 +188,7 @@ void     WIZCHIP_WRITE_BUF(uint32_t AddrSel, uint8_t* pBuf, uint16_t len)
 uint16_t getSn_TX_FSR(uint8_t sn)
 {
    uint16_t val=0,val1=0;
+   uint8_t  retry = 100; /* guard against SPI-noise causing an unstable read forever */
 
    do
    {
@@ -198,7 +199,7 @@ uint16_t getSn_TX_FSR(uint8_t sn)
         val = WIZCHIP_READ(Sn_TX_FSR(sn));
         val = (val << 8) + WIZCHIP_READ(WIZCHIP_OFFSET_INC(Sn_TX_FSR(sn),1));
       }
-   }while (val != val1);
+   }while ((val != val1) && (--retry));
    return val;
 }
 
@@ -206,6 +207,7 @@ uint16_t getSn_TX_FSR(uint8_t sn)
 uint16_t getSn_RX_RSR(uint8_t sn)
 {
    uint16_t val=0,val1=0;
+   uint8_t  retry = 100; /* guard against SPI-noise causing an unstable read forever */
 
    do
    {
@@ -216,7 +218,7 @@ uint16_t getSn_RX_RSR(uint8_t sn)
         val = WIZCHIP_READ(Sn_RX_RSR(sn));
         val = (val << 8) + WIZCHIP_READ(WIZCHIP_OFFSET_INC(Sn_RX_RSR(sn),1));
       }
-   }while (val != val1);
+   }while ((val != val1) && (--retry));
    return val;
 }
 
@@ -254,14 +256,5 @@ void wiz_recv_data(uint8_t sn, uint8_t *wizdata, uint16_t len)
    setSn_RX_RD(sn,ptr);
 }
 
-
-void wiz_recv_ignore(uint8_t sn, uint16_t len)
-{
-   uint16_t ptr = 0;
-
-   ptr = getSn_RX_RD(sn);
-   ptr += len;
-   setSn_RX_RD(sn,ptr);
-}
 
 #endif

@@ -2141,15 +2141,6 @@ void wiz_send_data(uint8_t sn, uint8_t *wizdata, uint16_t len);
  */
 void wiz_recv_data(uint8_t sn, uint8_t *wizdata, uint16_t len);
 
-/**
- * @ingroup Basic_IO_function
- * @brief It discard the received data in RX memory.
- * @details It discards the data of the length of <i>len(variable)</i> bytes in internal RX memory.
- * @param (uint8_t)sn Socket number. It should be <b>0 ~ 7</b>.
- * @param len Data length
- */
-void wiz_recv_ignore(uint8_t sn, uint16_t len);
-
 /// @cond DOXY_APPLY_CODE
 #endif
 /// @endcond

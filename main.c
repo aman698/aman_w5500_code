@@ -1,143 +1,17 @@
 #include "stm8s.h"
 #include "stm8s_gpio.h"
-#include "stm8s_spi.h"
 #include "stm8s_clk.h"
-#include "wizchip_conf.h"
-#include "socket.h"
-#include <string.h>   // ADD THIS
-/* Hardware Reset Input */
-#define HARDRST_PORT    GPIOB
-#define HARDRST_PIN     GPIO_PIN_7
+#include "stm8s_uart1.h"
+#include "config.h"
+#include <string.h>
 
-/* W5500 SPI Pins */
-#define W5500_SCK_PORT  GPIOC
-#define W5500_SCK_PIN   GPIO_PIN_5
-
-#define W5500_MOSI_PORT GPIOC
-#define W5500_MOSI_PIN  GPIO_PIN_6
-
-#define W5500_MISO_PORT GPIOC
-#define W5500_MISO_PIN  GPIO_PIN_7
-
-/* W5500 Chip Select */
-#define W5500_CS_PORT   GPIOA
-#define W5500_CS_PIN    GPIO_PIN_3
-
-/* W5500 Reset */
-#define W5500_RST_PORT  GPIOE
-#define W5500_RST_PIN   GPIO_PIN_5
-
-/* W5500 Interrupt */
-#define W5500_INT_PORT  GPIOF
-#define W5500_INT_PIN   GPIO_PIN_4
-
-#define SOCK_TCPS      0
-#define TCP_PORT       5000
-
-
-/* Only socket 0 is used - give it the whole 16KB tx/rx buffer instead of
- * splitting it with the unused socket 1, so a burst of input-status sends
- * has as much headroom as possible before TX_FSR runs out. */
-uint8_t txsize[8]={16,0,0,0,0,0,0,0};
-uint8_t rxsize[8]={16,0,0,0,0,0,0,0};
-uint8_t rxbuf[32];
-
-wiz_NetInfo netinfo=
-{
-    {0x00,0x08,0xDC,0x11,0x22,0x33}, //MAC
-    {192,168,100,111},               //IP
-    {255,255,255,0},                 //MASK
-    {192,168,100,1},                 //GW
-    {8,8,8,8},                       //DNS
-    NETINFO_STATIC
-};
-
-/* Persisted IP address in the STM8's 128-byte Data EEPROM, addressed
- * directly (0x4000 range) instead of via Cosmic's "@eeprom" qualifier -
- * that pulls in Cosmic's own runtime EEPROM-write helper (libm0.sm8
- * eeprom.o), which expects flat register symbols (_FLASH_CR2 etc.) that
- * ST's struct-based stm8s.h here doesn't provide, and fails to link.
- * Plain volatile pointer writes need no such helper: the DUKR unlock
- * below is all the hardware needs to accept a write at this address.
- * ee_magic marks "an IP has been explicitly saved"; on a factory-fresh
- * chip this reads as erased (0x00), so the compiled-in default above is
- * used until the user sets one via the "I..." command or the reset
- * button writes the default via apply_default_ip()+save_ip_to_eeprom(). */
-#define EE_MAGIC       0xA5
-#define EE_MAGIC_ADDR  ((volatile uint8_t*)0x4000)
-#define EE_IP_ADDR     ((volatile uint8_t*)0x4001)
-
-void ee_unlock(void)
-{
-    FLASH->DUKR = 0xAE;
-    FLASH->DUKR = 0x56;
-    while(!(FLASH->IAPSR & FLASH_IAPSR_DUL));
-}
-
-/* Each EEPROM byte write is its own programming cycle - wait for it to
- * finish before starting the next one, otherwise it can be lost/corrupted. */
-void ee_wait_done(void)
-{
-    while(!(FLASH->IAPSR & FLASH_IAPSR_EOP));
-}
-
-void save_ip_to_eeprom(uint8_t *ip)
-{
-    ee_unlock();
-    EE_IP_ADDR[0] = ip[0]; ee_wait_done();
-    EE_IP_ADDR[1] = ip[1]; ee_wait_done();
-    EE_IP_ADDR[2] = ip[2]; ee_wait_done();
-    EE_IP_ADDR[3] = ip[3]; ee_wait_done();
-    *EE_MAGIC_ADDR = EE_MAGIC; ee_wait_done();
-}
-
-void load_ip_from_eeprom(void)
-{
-    if(*EE_MAGIC_ADDR == EE_MAGIC)
-    {
-        netinfo.ip[0] = EE_IP_ADDR[0];
-        netinfo.ip[1] = EE_IP_ADDR[1];
-        netinfo.ip[2] = EE_IP_ADDR[2];
-        netinfo.ip[3] = EE_IP_ADDR[3];
-    }
-}
-
-void apply_default_ip(void)
-{
-    netinfo.ip[0] = 192;
-    netinfo.ip[1] = 168;
-    netinfo.ip[2] = 100;
-    netinfo.ip[3] = 111;
-}
-
-/* Parses "d.d.d.d" (1-3 decimal digits per octet) starting at s, stopping
- * at the first char that isn't a digit or '.', or after maxlen chars.
- * Returns 1 and fills out[4] on success, 0 if the text isn't a valid IP. */
-uint8_t parse_ip(uint8_t *s, uint8_t maxlen, uint8_t *out)
-{
-    uint8_t i, c, val = 0, oct = 0, got_digit = 0;
-
-    for(i = 0; i < maxlen; i++)
-    {
-        c = s[i];
-        if(c >= '0' && c <= '9')
-        {
-            val = (uint8_t)(val*10 + (c - '0'));
-            got_digit = 1;
-        }
-        else if(c == '.')
-        {
-            if(!got_digit || oct >= 3) return 0;
-            out[oct++] = val;
-            val = 0;
-            got_digit = 0;
-        }
-        else break;
-    }
-    if(!got_digit || oct != 3) return 0;
-    out[3] = val;
-    return 1;
-}
+/* RX ring buffer, filled by UART1_RX_IRQHandler() in stm8_interrupt_vector.c
+ * and drained here - decouples byte arrival from the main loop's pacing so
+ * a burst of incoming command bytes can't be lost between polls. */
+#define UART_RXBUF_SIZE 32
+volatile uint8_t uart_rxbuf[UART_RXBUF_SIZE];
+volatile uint8_t uart_rx_head = 0;
+volatile uint8_t uart_rx_tail = 0;
 
 /* Status frame sent to the PC: "IN:dddd OUT:dddddd\r\n"
  * IN  = DI1..DI4 (4 digits), OUT = R1..R6 (6 digits), '1'=active/energized. */
@@ -171,99 +45,42 @@ void delay_ms(uint16_t ms)
 }
 
 ////////////////////////////////////////////////////
-void wizchip_select(void)
+void UART1_Config(void)
 {
-    GPIO_WriteLow(W5500_CS_PORT,W5500_CS_PIN);
+    GPIO_Init(UART1_TX_PORT, UART1_TX_PIN, GPIO_MODE_OUT_PP_HIGH_FAST);
+    GPIO_Init(UART1_RX_PORT, UART1_RX_PIN, GPIO_MODE_IN_FL_NO_IT);
+
+    UART1_Init((uint32_t)UART_BAUDRATE, UART1_WORDLENGTH_8D, UART1_STOPBITS_1,
+               UART1_PARITY_NO, UART1_SYNCMODE_CLOCK_DISABLE, UART1_MODE_TXRX_ENABLE);
+
+    UART1_Cmd(ENABLE);
+
+    UART1_ITConfig(UART1_IT_RXNE_OR, ENABLE);
 }
 
-void wizchip_deselect(void)
+void uart_send_byte(uint8_t b)
 {
-    GPIO_WriteHigh(W5500_CS_PORT,W5500_CS_PIN);
+    while(UART1_GetFlagStatus(UART1_FLAG_TXE) == RESET);
+    UART1_SendData8(b);
 }
 
-////////////////////////////////////////////////////
-void spi_writebyte(uint8_t wb)
+void uart_send_buf(uint8_t *buf, uint8_t len)
 {
-    SPI_SendData(wb);
-
-    while(SPI_GetFlagStatus(SPI_FLAG_TXE)==RESET);
-
-    while(SPI_GetFlagStatus(SPI_FLAG_RXNE)==RESET);
-
-    SPI_ReceiveData();
+    uint8_t i;
+    for(i=0; i<len; i++) uart_send_byte(buf[i]);
 }
 
-uint8_t spi_readbyte(void)
+/* Bytes queued by the ISR and not yet drained by the main loop. */
+uint8_t uart_rx_count(void)
 {
-    SPI_SendData(0xFF);
-
-    while(SPI_GetFlagStatus(SPI_FLAG_RXNE)==RESET);
-
-    return SPI_ReceiveData();
+    return (uint8_t)((uart_rx_head + UART_RXBUF_SIZE - uart_rx_tail) % UART_RXBUF_SIZE);
 }
 
-////////////////////////////////////////////////////
-void SPI_Config(void)
+uint8_t uart_rx_pop(void)
 {
-    GPIO_Init(GPIOC,GPIO_PIN_5,GPIO_MODE_OUT_PP_HIGH_FAST);
-    GPIO_Init(GPIOC,GPIO_PIN_6,GPIO_MODE_OUT_PP_HIGH_FAST);
-    GPIO_Init(GPIOC,GPIO_PIN_7,GPIO_MODE_IN_FL_NO_IT);
-
-    GPIO_Init(W5500_CS_PORT,W5500_CS_PIN,GPIO_MODE_OUT_PP_HIGH_FAST);
-
-    SPI_DeInit();
-
-    SPI_Init(
-        SPI_FIRSTBIT_MSB,
-        SPI_BAUDRATEPRESCALER_4,
-        SPI_MODE_MASTER,
-        SPI_CLOCKPOLARITY_LOW,
-        SPI_CLOCKPHASE_1EDGE,
-        SPI_DATADIRECTION_2LINES_FULLDUPLEX,
-        SPI_NSS_SOFT,
-        0x07);
-
-    SPI_Cmd(ENABLE);
-}
-
-////////////////////////////////////////////////////
-void W5500_Reset(void)
-{
-    GPIO_Init(W5500_RST_PORT,
-              W5500_RST_PIN,
-              GPIO_MODE_OUT_PP_HIGH_FAST);
-
-    GPIO_WriteLow(W5500_RST_PORT,W5500_RST_PIN);
-
-    delay_ms(50);
-
-    GPIO_WriteHigh(W5500_RST_PORT,W5500_RST_PIN);
-
-    delay_ms(200);
-}
-
-////////////////////////////////////////////////////
-void W5500_Init(void)
-{
-    reg_wizchip_cs_cbfunc(wizchip_select,wizchip_deselect);
-
-    reg_wizchip_spi_cbfunc(spi_readbyte,
-                           spi_writebyte);
-
-    wizchip_init(txsize,rxsize);
-
-    wizchip_setnetinfo(&netinfo);
-}
-
-/* Called when a socket op reports SOCKERR_TIMEOUT, i.e. the W5500 hardware
- * register polling itself timed out (SPI got corrupted/stuck, e.g. from
- * relay-switching EMI) rather than just a normal TCP disconnect. A plain
- * close()/disconnect() can't fix that, so re-do the full hardware reset. */
-void wizchip_recover(void)
-{
-    close(SOCK_TCPS);
-    W5500_Reset();
-    W5500_Init();
+    uint8_t c = uart_rxbuf[uart_rx_tail];
+    uart_rx_tail = (uint8_t)((uart_rx_tail + 1) % UART_RXBUF_SIZE);
+    return c;
 }
 
 ////////////////////////////////////////////////////
@@ -289,13 +106,10 @@ void GPIO_Config(void)
     GPIO_Init(GPIOD, GPIO_PIN_3, GPIO_MODE_IN_PU_NO_IT); // DI2
     GPIO_Init(GPIOD, GPIO_PIN_4, GPIO_MODE_IN_PU_NO_IT); // DI3
     GPIO_Init(GPIOD, GPIO_PIN_7, GPIO_MODE_IN_PU_NO_IT); // DI4
-
-    /* Default-IP reset button, active low */
-    GPIO_Init(HARDRST_PORT, HARDRST_PIN, GPIO_MODE_IN_PU_NO_IT);
 }
 
 /* "Board is up" indicator: pulse all 6 relays on together for 500ms,
- * then off, once at boot - before the watchdog/network even start. */
+ * then off, once at boot - before the watchdog/UART even start. */
 void boot_relay_indicator(void)
 {
     GPIO_WriteHigh(GPIOB, GPIO_PIN_3);
@@ -317,8 +131,8 @@ void boot_relay_indicator(void)
 
 void main(void)
 {
-    uint16_t len;
     uint8_t txbuf[STATUS_LEN];
+    uint8_t rxbuf[16];
 
     uint8_t curr_state[4] = {'0','0','0','0'};
     uint8_t prev_state[4] = {'0','0','0','0'};
@@ -326,249 +140,131 @@ void main(void)
     uint8_t last_raw[4]   = {'0','0','0','0'};
     uint8_t changed;
 
-    int32_t rlen, slen;
-
     uint16_t send_timer = 0;
 
-    uint16_t rst_btn_counter = 0;
-    uint8_t  rst_btn_fired = 0;
+    uint8_t avail, i;
 
     CLK_HSIPrescalerConfig(CLK_PRESCALER_HSIDIV1);
 
-    SPI_Config();
+    UART1_Config();
     GPIO_Config();
     boot_relay_indicator();
     IWDG_Config();
 
-    load_ip_from_eeprom();
-
-    W5500_Reset();
-    W5500_Init();
+    enableInterrupts();
 
     while(1)
     {
         IWDG->KR = 0xAA;   /* refresh: proves the loop is still alive */
 
-        /* Default-IP button: hold ~2-3s to avoid an accidental brush/bump
-         * resetting the configured IP. One-shot per hold via rst_btn_fired. */
-        if(GPIO_ReadInputPin(HARDRST_PORT, HARDRST_PIN) == RESET)
+        /* RECEIVE COMMAND(S) - a burst can queue more than one "Rx,y" in the buffer */
+        avail = uart_rx_count();
+
+        if(avail >= 4)
         {
-            if(rst_btn_counter < 60000) rst_btn_counter++;
-            if(!rst_btn_fired && rst_btn_counter >= 250)
+            if(avail > sizeof(rxbuf)) avail = sizeof(rxbuf);
+
+            for(i=0; i<avail; i++) rxbuf[i] = uart_rx_pop();
+
             {
-                rst_btn_fired = 1;
-                apply_default_ip();
-                save_ip_to_eeprom(netinfo.ip);
-                close(SOCK_TCPS);
-                wizchip_setnetinfo(&netinfo);
-            }
-        }
-        else
-        {
-            rst_btn_counter = 0;
-            rst_btn_fired = 0;
-        }
-
-        switch(getSn_SR(SOCK_TCPS))
-        {
-        case SOCK_CLOSED:
-            close(SOCK_TCPS);
-            socket(SOCK_TCPS, Sn_MR_TCP, TCP_PORT, 0);
-            break;
-
-        case SOCK_INIT:
-            listen(SOCK_TCPS);
-            break;
-
-        case SOCK_ESTABLISHED:
-
-            /* ✅ Connection event */
-            if(getSn_IR(SOCK_TCPS) & Sn_IR_CON)
-            {
-                setSn_IR(SOCK_TCPS, Sn_IR_CON);
-
-                prev_state[0]=(GPIO_ReadInputPin(GPIOD,GPIO_PIN_2)==RESET)?'1':'0';
-                prev_state[1]=(GPIO_ReadInputPin(GPIOD,GPIO_PIN_3)==RESET)?'1':'0';
-                prev_state[2]=(GPIO_ReadInputPin(GPIOD,GPIO_PIN_4)==RESET)?'1':'0';
-                prev_state[3]=(GPIO_ReadInputPin(GPIOD,GPIO_PIN_7)==RESET)?'1':'0';
-
-                build_status_frame(txbuf, prev_state);
-
-                if(getSn_TX_FSR(SOCK_TCPS) >= STATUS_LEN)
+                uint8_t idx = 0;
+                while((uint16_t)(idx + 4) <= avail)
                 {
-                    slen = send(SOCK_TCPS, txbuf, STATUS_LEN);
-                    if(slen == SOCKERR_TIMEOUT) { wizchip_recover(); break; }
-                    else if(slen <= 0) { disconnect(SOCK_TCPS); break; }
-                }
-            }
-
-            /* RECEIVE COMMAND(S) - a burst can queue more than one "Rx,y" in the buffer */
-            len = getSn_RX_RSR(SOCK_TCPS);
-
-            if(len >= 4)
-            {
-                if(len > sizeof(rxbuf)-1)
-                    len = sizeof(rxbuf)-1;
-
-                rlen = recv(SOCK_TCPS, rxbuf, len);
-
-                if(rlen == SOCKERR_TIMEOUT) { wizchip_recover(); break; }
-                else if(rlen < 0) { disconnect(SOCK_TCPS); break; }
-
-                {
-                    uint16_t idx = 0;
-                    uint8_t  ip_changed = 0;
-                    while((idx + 4) <= (uint16_t)rlen)
+                    if(rxbuf[idx]=='R' && rxbuf[idx+2]==',')
                     {
-                        if(rxbuf[idx]=='I')
+                        switch(rxbuf[idx+1])
                         {
-                            /* "I192.168.100.222" - set + persist a new IP */
-                            uint8_t newip[4];
-                            if(parse_ip(&rxbuf[idx+1], (uint8_t)(rlen - idx - 1), newip))
-                            {
-                                netinfo.ip[0]=newip[0];
-                                netinfo.ip[1]=newip[1];
-                                netinfo.ip[2]=newip[2];
-                                netinfo.ip[3]=newip[3];
-                                save_ip_to_eeprom(newip);
-                                close(SOCK_TCPS);
-                                wizchip_setnetinfo(&netinfo);
-                                ip_changed = 1;
-                            }
-                            idx = (uint16_t)rlen; /* command consumes the rest of this receive */
+                            case '1':
+                                if(rxbuf[idx+3]=='1') { GPIO_WriteHigh(GPIOB,GPIO_PIN_3); relay_state[0]='1'; }
+                                else { GPIO_WriteLow(GPIOB,GPIO_PIN_3); relay_state[0]='0'; }
+                                break;
+
+                            case '2':
+                                if(rxbuf[idx+3]=='1') { GPIO_WriteHigh(GPIOB,GPIO_PIN_2); relay_state[1]='1'; }
+                                else { GPIO_WriteLow(GPIOB,GPIO_PIN_2); relay_state[1]='0'; }
+                                break;
+
+                            case '3':
+                                if(rxbuf[idx+3]=='1') { GPIO_WriteHigh(GPIOB,GPIO_PIN_1); relay_state[2]='1'; }
+                                else { GPIO_WriteLow(GPIOB,GPIO_PIN_1); relay_state[2]='0'; }
+                                break;
+
+                            case '4':
+                                if(rxbuf[idx+3]=='1') { GPIO_WriteHigh(GPIOB,GPIO_PIN_0); relay_state[3]='1'; }
+                                else { GPIO_WriteLow(GPIOB,GPIO_PIN_0); relay_state[3]='0'; }
+                                break;
+
+                            case '5':
+                                if(rxbuf[idx+3]=='1') { GPIO_WriteHigh(GPIOC,GPIO_PIN_3); relay_state[4]='1'; }
+                                else { GPIO_WriteLow(GPIOC,GPIO_PIN_3); relay_state[4]='0'; }
+                                break;
+
+                            case '6':
+                                if(rxbuf[idx+3]=='1') { GPIO_WriteHigh(GPIOC,GPIO_PIN_4); relay_state[5]='1'; }
+                                else { GPIO_WriteLow(GPIOC,GPIO_PIN_4); relay_state[5]='0'; }
+                                break;
                         }
-                        else if(rxbuf[idx]=='R' && rxbuf[idx+2]==',')
-                        {
-                            switch(rxbuf[idx+1])
-                            {
-                                case '1':
-                                    if(rxbuf[idx+3]=='1') { GPIO_WriteHigh(GPIOB,GPIO_PIN_3); relay_state[0]='1'; }
-                                    else { GPIO_WriteLow(GPIOB,GPIO_PIN_3); relay_state[0]='0'; }
-                                    break;
-
-                                case '2':
-                                    if(rxbuf[idx+3]=='1') { GPIO_WriteHigh(GPIOB,GPIO_PIN_2); relay_state[1]='1'; }
-                                    else { GPIO_WriteLow(GPIOB,GPIO_PIN_2); relay_state[1]='0'; }
-                                    break;
-
-                                case '3':
-                                    if(rxbuf[idx+3]=='1') { GPIO_WriteHigh(GPIOB,GPIO_PIN_1); relay_state[2]='1'; }
-                                    else { GPIO_WriteLow(GPIOB,GPIO_PIN_1); relay_state[2]='0'; }
-                                    break;
-
-                                case '4':
-                                    if(rxbuf[idx+3]=='1') { GPIO_WriteHigh(GPIOB,GPIO_PIN_0); relay_state[3]='1'; }
-                                    else { GPIO_WriteLow(GPIOB,GPIO_PIN_0); relay_state[3]='0'; }
-                                    break;
-
-                                case '5':
-                                    if(rxbuf[idx+3]=='1') { GPIO_WriteHigh(GPIOC,GPIO_PIN_3); relay_state[4]='1'; }
-                                    else { GPIO_WriteLow(GPIOC,GPIO_PIN_3); relay_state[4]='0'; }
-                                    break;
-
-                                case '6':
-                                    if(rxbuf[idx+3]=='1') { GPIO_WriteHigh(GPIOC,GPIO_PIN_4); relay_state[5]='1'; }
-                                    else { GPIO_WriteLow(GPIOC,GPIO_PIN_4); relay_state[5]='0'; }
-                                    break;
-                            }
-                            idx += 4;
-                        }
-                        else
-                        {
-                            idx += 1;   /* resync on unexpected byte instead of losing the rest */
-                        }
+                        idx += 4;
                     }
-                    if(ip_changed) break; /* socket just got closed under us - restart clean next pass */
+                    else
+                    {
+                        idx += 1;   /* resync on unexpected byte instead of losing the rest */
+                    }
                 }
             }
-
-            /* READ INPUT - debounced: only accept a reading once it's stable
-             * across two consecutive loop passes (~10-20ms), so contact
-             * bounce / EMI noise on the DI lines can't flood the socket
-             * layer with spurious instant-trigger sends. */
-            raw_state[0]=(GPIO_ReadInputPin(GPIOD,GPIO_PIN_2)==RESET)?'1':'0';
-            raw_state[1]=(GPIO_ReadInputPin(GPIOD,GPIO_PIN_3)==RESET)?'1':'0';
-            raw_state[2]=(GPIO_ReadInputPin(GPIOD,GPIO_PIN_4)==RESET)?'1':'0';
-            raw_state[3]=(GPIO_ReadInputPin(GPIOD,GPIO_PIN_7)==RESET)?'1':'0';
-
-            if(raw_state[0]==last_raw[0] && raw_state[1]==last_raw[1] &&
-               raw_state[2]==last_raw[2] && raw_state[3]==last_raw[3])
-            {
-                curr_state[0]=raw_state[0];
-                curr_state[1]=raw_state[1];
-                curr_state[2]=raw_state[2];
-                curr_state[3]=raw_state[3];
-            }
-            last_raw[0]=raw_state[0];
-            last_raw[1]=raw_state[1];
-            last_raw[2]=raw_state[2];
-            last_raw[3]=raw_state[3];
-
-            changed =
-                (curr_state[0]!=prev_state[0]) ||
-                (curr_state[1]!=prev_state[1]) ||
-                (curr_state[2]!=prev_state[2]) ||
-                (curr_state[3]!=prev_state[3]);
-
-            /* ✅ TIMER FOR 300ms STREAM */
-            send_timer++;
-
-            if(send_timer >= 30)   // ~300ms (10ms loop delay below)
-            {
-                send_timer = 0;
-
-                build_status_frame(txbuf, curr_state);
-
-                if(getSn_TX_FSR(SOCK_TCPS) >= STATUS_LEN)
-                {
-                    slen = send(SOCK_TCPS, txbuf, STATUS_LEN);
-                    if(slen == SOCKERR_TIMEOUT) { wizchip_recover(); break; }
-                    else if(slen <= 0) { disconnect(SOCK_TCPS); break; }
-                }
-            }
-
-            /* TRIGGER (instant send) - prev_state only advances once the
-             * change has actually gone out, so a momentarily-full TX buffer
-             * can't silently drop an input transition. */
-            if(changed)
-            {
-                build_status_frame(txbuf, curr_state);
-
-                if(getSn_TX_FSR(SOCK_TCPS) >= STATUS_LEN)
-                {
-                    slen = send(SOCK_TCPS, txbuf, STATUS_LEN);
-                    if(slen == SOCKERR_TIMEOUT) { wizchip_recover(); break; }
-                    else if(slen <= 0) { disconnect(SOCK_TCPS); break; }
-
-                    prev_state[0]=curr_state[0];
-                    prev_state[1]=curr_state[1];
-                    prev_state[2]=curr_state[2];
-                    prev_state[3]=curr_state[3];
-                }
-                /* else: TX buffer momentarily full - retry next pass, 'changed' stays true */
-            }
-
-            break;
-
-        case SOCK_CLOSE_WAIT:
-            disconnect(SOCK_TCPS);
-            break;
-
-        case SOCK_FIN_WAIT:
-        case SOCK_CLOSING:
-        case SOCK_TIME_WAIT:
-        case SOCK_LAST_ACK:
-            close(SOCK_TCPS);
-            break;
-
-        default:
-            break;
         }
 
-        /* Single, unconditional pacing for every state (including SOCK_LISTEN,
-         * which has no case of its own and would otherwise spin with zero
-         * delay while idle) - this is what makes the button hold-time above
-         * actually correspond to real seconds regardless of connection state. */
+        /* READ INPUT - debounced: only accept a reading once it's stable
+         * across two consecutive loop passes (~10-20ms), so contact
+         * bounce / EMI noise on the DI lines can't flood the link with
+         * spurious instant-trigger sends. */
+        raw_state[0]=(GPIO_ReadInputPin(GPIOD,GPIO_PIN_2)==RESET)?'1':'0';
+        raw_state[1]=(GPIO_ReadInputPin(GPIOD,GPIO_PIN_3)==RESET)?'1':'0';
+        raw_state[2]=(GPIO_ReadInputPin(GPIOD,GPIO_PIN_4)==RESET)?'1':'0';
+        raw_state[3]=(GPIO_ReadInputPin(GPIOD,GPIO_PIN_7)==RESET)?'1':'0';
+
+        if(raw_state[0]==last_raw[0] && raw_state[1]==last_raw[1] &&
+           raw_state[2]==last_raw[2] && raw_state[3]==last_raw[3])
+        {
+            curr_state[0]=raw_state[0];
+            curr_state[1]=raw_state[1];
+            curr_state[2]=raw_state[2];
+            curr_state[3]=raw_state[3];
+        }
+        last_raw[0]=raw_state[0];
+        last_raw[1]=raw_state[1];
+        last_raw[2]=raw_state[2];
+        last_raw[3]=raw_state[3];
+
+        changed =
+            (curr_state[0]!=prev_state[0]) ||
+            (curr_state[1]!=prev_state[1]) ||
+            (curr_state[2]!=prev_state[2]) ||
+            (curr_state[3]!=prev_state[3]);
+
+        /* TIMER FOR 300ms STREAM */
+        send_timer++;
+
+        if(send_timer >= 30)   // ~300ms (10ms loop delay below)
+        {
+            send_timer = 0;
+
+            build_status_frame(txbuf, curr_state);
+            uart_send_buf(txbuf, STATUS_LEN);
+        }
+
+        /* TRIGGER (instant send) on an input change */
+        if(changed)
+        {
+            build_status_frame(txbuf, curr_state);
+            uart_send_buf(txbuf, STATUS_LEN);
+
+            prev_state[0]=curr_state[0];
+            prev_state[1]=curr_state[1];
+            prev_state[2]=curr_state[2];
+            prev_state[3]=curr_state[3];
+        }
+
         delay_ms(10);
     }
 }

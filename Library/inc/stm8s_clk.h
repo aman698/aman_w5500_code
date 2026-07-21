@@ -332,7 +332,8 @@ typedef enum {
 
 
 void CLK_HSIPrescalerConfig(CLK_Prescaler_TypeDef HSIPrescaler);
+uint32_t CLK_GetClockFreq(void);
 
 
-#endif 
+#endif
 

@@ -52,11 +52,8 @@ crtsi0.sm8
 #<BEGIN OBJECT_FILES>
 Release\stm8s_clk.o
 Release\stm8s_gpio.o
-Release\stm8s_spi.o
+Release\stm8s_uart1.o
 Release\main.o
-Release\socket.o
-Release\w5500.o
-Release\wizchip_conf.o
 #<END OBJECT_FILES>
 
 

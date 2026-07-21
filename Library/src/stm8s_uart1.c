@@ -1,4 +1,5 @@
 #include "stm8s_uart1.h"
+#include "stm8s_clk.h"
 
 
 void UART1_Init(uint32_t BaudRate, UART1_WordLength_TypeDef WordLength, 

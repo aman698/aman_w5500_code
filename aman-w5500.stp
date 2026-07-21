@@ -294,36 +294,21 @@ Next=Root.Source Files.library\src\stm8s_gpio.c
 [Root.Source Files.library\src\stm8s_gpio.c]
 ElemType=File
 PathName=library\src\stm8s_gpio.c
-Next=Root.Source Files.library\src\stm8s_spi.c
+Next=Root.Source Files.library\src\stm8s_uart1.c
 
-[Root.Source Files.library\src\stm8s_spi.c]
+[Root.Source Files.library\src\stm8s_uart1.c]
 ElemType=File
-PathName=library\src\stm8s_spi.c
+PathName=library\src\stm8s_uart1.c
 Next=Root.Source Files.main.c
 
 [Root.Source Files.main.c]
 ElemType=File
 PathName=main.c
-Next=Root.Source Files.socket.c
-
-[Root.Source Files.socket.c]
-ElemType=File
-PathName=socket.c
 Next=Root.Source Files.stm8_interrupt_vector.c
 
 [Root.Source Files.stm8_interrupt_vector.c]
 ElemType=File
 PathName=stm8_interrupt_vector.c
-Next=Root.Source Files.w5500.c
-
-[Root.Source Files.w5500.c]
-ElemType=File
-PathName=w5500.c
-Next=Root.Source Files.wizchip_conf.c
-
-[Root.Source Files.wizchip_conf.c]
-ElemType=File
-PathName=wizchip_conf.c
 
 [Root.Include Files]
 ElemType=Folder
@@ -416,23 +401,13 @@ Next=Root.Include Files.library\inc\stm8s_gpio.h
 [Root.Include Files.library\inc\stm8s_gpio.h]
 ElemType=File
 PathName=library\inc\stm8s_gpio.h
-Next=Root.Include Files.library\inc\stm8s_spi.h
+Next=Root.Include Files.library\inc\config.h
 
-[Root.Include Files.library\inc\stm8s_spi.h]
+[Root.Include Files.library\inc\config.h]
 ElemType=File
-PathName=library\inc\stm8s_spi.h
-Next=Root.Include Files.socket.h
+PathName=library\inc\config.h
+Next=Root.Include Files.library\inc\stm8s_uart1.h
 
-[Root.Include Files.socket.h]
+[Root.Include Files.library\inc\stm8s_uart1.h]
 ElemType=File
-PathName=socket.h
-Next=Root.Include Files.w5500.h
-
-[Root.Include Files.w5500.h]
-ElemType=File
-PathName=w5500.h
-Next=Root.Include Files.wizchip_conf.h
-
-[Root.Include Files.wizchip_conf.h]
-ElemType=File
-PathName=wizchip_conf.h
+PathName=library\inc\stm8s_uart1.h

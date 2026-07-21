@@ -33,37 +33,17 @@
 #define RELAY6_PORT     GPIOC
 #define RELAY6_PIN      GPIO_PIN_4
 
-/* Hardware Reset Input */
-#define HARDRST_PORT    GPIOB
-#define HARDRST_PIN     GPIO_PIN_7
-
 /* ============================================================================
- * W5500 SPI Configuration
+ * UART1 Configuration (replaces the former W5500/SPI network interface -
+ * board now talks over a plain serial COM port instead of Ethernet)
  * ========================================================================= */
 
-/* SPI Interface (SPI1 on STM8S003K3) */
-#define W5500_SPI       SPI1
+/* UART1 default pins on STM8S003K3 (no remap) */
+#define UART1_TX_PORT   GPIOD
+#define UART1_TX_PIN    GPIO_PIN_5
+#define UART1_RX_PORT   GPIOD
+#define UART1_RX_PIN    GPIO_PIN_6
 
-/* W5500 SPI Pins */
-#define W5500_SCK_PORT  GPIOC
-#define W5500_SCK_PIN   GPIO_PIN_5
-
-#define W5500_MOSI_PORT GPIOC
-#define W5500_MOSI_PIN  GPIO_PIN_6
-
-#define W5500_MISO_PORT GPIOC
-#define W5500_MISO_PIN  GPIO_PIN_7
-
-/* W5500 Chip Select */
-#define W5500_CS_PORT   GPIOA
-#define W5500_CS_PIN    GPIO_PIN_3
-
-/* W5500 Reset */
-#define W5500_RST_PORT  GPIOE
-#define W5500_RST_PIN   GPIO_PIN_5
-
-/* W5500 Interrupt */
-#define W5500_INT_PORT  GPIOF
-#define W5500_INT_PIN   GPIO_PIN_4
+#define UART_BAUDRATE   115200UL
 
 #endif

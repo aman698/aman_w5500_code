@@ -19,5 +19,30 @@
  178                     ; 13 }
  181  0011 84            	pop	a
  182  0012 81            	ret
- 195                     	xdef	_CLK_HSIPrescalerConfig
- 214                     	end
+ 216                     ; 18 uint32_t CLK_GetClockFreq(void)
+ 216                     ; 19 {
+ 217                     	switch	.text
+ 218  0013               _CLK_GetClockFreq:
+ 220  0013 88            	push	a
+ 221       00000001      OFST:	set	1
+ 224                     ; 20   uint8_t hsidiv = (uint8_t)((CLK->CKDIVR & CLK_CKDIVR_HSIDIV) >> 3);
+ 226  0014 c650c6        	ld	a,20678
+ 227  0017 44            	srl	a
+ 228  0018 44            	srl	a
+ 229  0019 44            	srl	a
+ 230  001a a403          	and	a,#3
+ 231  001c 6b01          	ld	(OFST+0,sp),a
+ 233                     ; 22   return (uint32_t)(HSI_VALUE >> hsidiv);
+ 235  001e ae2400        	ldw	x,#9216
+ 236  0021 bf02          	ldw	c_lreg+2,x
+ 237  0023 ae00f4        	ldw	x,#244
+ 238  0026 bf00          	ldw	c_lreg,x
+ 239  0028 7b01          	ld	a,(OFST+0,sp)
+ 240  002a cd0000        	call	c_lursh
+ 244  002d 84            	pop	a
+ 245  002e 81            	ret
+ 258                     	xdef	_CLK_GetClockFreq
+ 259                     	xdef	_CLK_HSIPrescalerConfig
+ 260                     	xref.b	c_lreg
+ 279                     	xref	c_lursh
+ 280                     	end

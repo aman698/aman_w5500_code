@@ -2,7 +2,7 @@
 
 STM8S003K3 + WIZnet W5500 relay/IO controller. The MCU runs a single TCP
 server; a PC (or any TCP client) connects to it, sends short ASCII commands
-to drive 6 relays and to (re)configure the card's IP, and receives a
+to drive 6 relays and to (re)configure the card's IP and MAC, and receives a
 continuous ASCII status stream of the 4 digital inputs and the 6 relay
 outputs.
 
@@ -59,12 +59,31 @@ Example: `I192.168.100.222` sets the IP to `192.168.100.222`.
   your PC client to that new address on port 5000.
 - Send this on its own, not mixed with a relay command in the same write.
 
-### Reset to the default IP: hold the button on PB7 for ~2-3 seconds
+### Change the last MAC byte: `M:<hh>` (4 bytes)
+
+Example: `M:3A` sets the MAC to `00:08:DC:11:22:3A`. The default is
+`00:08:DC:11:22:33` (`DEFAULT_MAC_LAST` in `main.c`).
+
+- `<hh>` is exactly 2 hex digits (`00`-`FF`, upper or lower case). Anything
+  else is ignored and the MAC is left unchanged.
+- Saved to Data EEPROM (byte at 0x4006, valid-marker at 0x4005) right away,
+  so it survives a power cycle. It is stored separately from the IP:
+  changing one does not touch the other.
+- Like the IP command, the current TCP connection is dropped and the socket
+  reopens with the new MAC. Send it on its own, not mixed with other commands.
+- The PC may still have the old MAC cached for this IP, so reconnecting can
+  take a few seconds. If it won't connect, clear that ARP entry on the PC:
+  run `arp -d <card-ip>` in an administrator command prompt.
+- If several cards are on the same network, give each one a different
+  last byte.
+
+### Reset to defaults: hold the button on PB7 for ~2-3 seconds
 
 Holding `HARDRST` low for about 2-3 seconds (not a quick tap, to avoid an
-accidental reset from a brush/bump) re-applies the compiled-in default
-`192.168.100.111`, saves it to EEPROM, and reopens the socket on it. Use
-this if a custom IP was set and forgotten.
+accidental reset from a brush/bump) re-applies the compiled-in default IP
+`192.168.100.111` **and** default MAC `00:08:DC:11:22:33`, saves both to
+EEPROM, and reopens the socket with them. Use this if a custom IP/MAC was
+set and forgotten.
 
 ## Status stream (controller -> PC)
 

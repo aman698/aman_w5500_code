@@ -18,9 +18,13 @@ uint8_t txsize[8]={16,0,0,0,0,0,0,0};
 uint8_t rxsize[8]={16,0,0,0,0,0,0,0};
 uint8_t rxbuf[32];
 
+/* Compiled-in default for the last MAC byte - used until one is set via
+ * the "M:XX" command, and restored by the reset button. */
+#define DEFAULT_MAC_LAST  0x33
+
 wiz_NetInfo netinfo=
 {
-    {0x00,0x08,0xDC,0x11,0x22,0x33}, //MAC
+    {0x00,0x08,0xDC,0x11,0x22,DEFAULT_MAC_LAST}, //MAC
     {192,168,100,111},               //IP
     {255,255,255,0},                 //MASK
     {192,168,100,1},                 //GW
@@ -38,13 +42,20 @@ wiz_NetInfo netinfo=
  * ee_magic marks "an IP has been explicitly saved"; on a factory-fresh
  * chip this reads as erased (0x00), so the compiled-in default above is
  * used until the user sets one via the "I..." command or the reset
- * button writes the default via apply_default_ip()+save_ip_to_eeprom(). */
-#define EE_MAGIC       0xA5
-#define EE_MAGIC_ADDR  ((volatile uint8_t*)0x4000)
-#define EE_IP_ADDR     ((volatile uint8_t*)0x4001)
+ * button writes the default via apply_default_ip()+save_ip_to_eeprom().
+ * The last MAC byte works the same way with its own marker at 0x4005, so
+ * IP and MAC can be saved independently of each other. */
+#define EE_MAGIC          0xA5
+#define EE_MAGIC_ADDR     ((volatile uint8_t*)0x4000)
+#define EE_IP_ADDR        ((volatile uint8_t*)0x4001)  /* 0x4001..0x4004 */
+#define EE_MAC_MAGIC_ADDR ((volatile uint8_t*)0x4005)
+#define EE_MAC_ADDR       ((volatile uint8_t*)0x4006)
 
 void ee_unlock(void)
 {
+    /* Already unlocked by an earlier save this power cycle - DUL stays set
+     * until reset, so don't re-send the key sequence. */
+    if(FLASH->IAPSR & FLASH_IAPSR_DUL) return;
     FLASH->DUKR = 0xAE;
     FLASH->DUKR = 0x56;
     while(!(FLASH->IAPSR & FLASH_IAPSR_DUL));
@@ -84,6 +95,28 @@ void apply_default_ip(void)
     netinfo.ip[1] = 168;
     netinfo.ip[2] = 100;
     netinfo.ip[3] = 111;
+}
+
+void save_mac_to_eeprom(uint8_t last)
+{
+    ee_unlock();
+    *EE_MAC_ADDR = last; ee_wait_done();
+    *EE_MAC_MAGIC_ADDR = EE_MAGIC; ee_wait_done();
+}
+
+void load_mac_from_eeprom(void)
+{
+    if(*EE_MAC_MAGIC_ADDR == EE_MAGIC)
+        netinfo.mac[5] = *EE_MAC_ADDR;
+}
+
+/* One ASCII hex digit -> 0..15, or 0xFF if c isn't a hex digit. */
+uint8_t hex_nibble(uint8_t c)
+{
+    if(c >= '0' && c <= '9') return (uint8_t)(c - '0');
+    c |= 0x20;   /* fold 'A'-'F' to 'a'-'f' */
+    if(c >= 'a' && c <= 'f') return (uint8_t)(c - 'a' + 10);
+    return 0xFF;
 }
 
 /* Parses "d.d.d.d" (1-3 decimal digits per octet) starting at s, stopping
@@ -330,6 +363,7 @@ void main(void)
     IWDG_Config();
 
     load_ip_from_eeprom();
+    load_mac_from_eeprom();
 
     W5500_Reset();
     W5500_Init();
@@ -338,8 +372,8 @@ void main(void)
     {
         IWDG->KR = 0xAA;   /* refresh: proves the loop is still alive */
 
-        /* Default-IP button: hold ~2-3s to avoid an accidental brush/bump
-         * resetting the configured IP. One-shot per hold via rst_btn_fired. */
+        /* Default-settings button: hold ~2-3s to avoid an accidental brush/bump
+         * resetting the configured IP + MAC. One-shot per hold via rst_btn_fired. */
         if(GPIO_ReadInputPin(HARDRST_PORT, HARDRST_PIN) == RESET)
         {
             if(rst_btn_counter < 60000) rst_btn_counter++;
@@ -348,6 +382,8 @@ void main(void)
                 rst_btn_fired = 1;
                 apply_default_ip();
                 save_ip_to_eeprom(netinfo.ip);
+                netinfo.mac[5] = DEFAULT_MAC_LAST;
+                save_mac_to_eeprom(DEFAULT_MAC_LAST);
                 close(SOCK_TCPS);
                 wizchip_setnetinfo(&netinfo);
             }
@@ -406,7 +442,7 @@ void main(void)
 
                 {
                     uint16_t idx = 0;
-                    uint8_t  ip_changed = 0;
+                    uint8_t  net_changed = 0;
                     while((idx + 4) <= (uint16_t)rlen)
                     {
                         if(rxbuf[idx]=='I')
@@ -422,7 +458,22 @@ void main(void)
                                 save_ip_to_eeprom(newip);
                                 close(SOCK_TCPS);
                                 wizchip_setnetinfo(&netinfo);
-                                ip_changed = 1;
+                                net_changed = 1;
+                            }
+                            idx = (uint16_t)rlen; /* command consumes the rest of this receive */
+                        }
+                        else if(rxbuf[idx]=='M' && rxbuf[idx+1]==':')
+                        {
+                            /* "M:3A" - set + persist the last MAC byte (2 hex digits) */
+                            uint8_t hi = hex_nibble(rxbuf[idx+2]);
+                            uint8_t lo = hex_nibble(rxbuf[idx+3]);
+                            if(hi != 0xFF && lo != 0xFF)
+                            {
+                                netinfo.mac[5] = (uint8_t)((hi << 4) | lo);
+                                save_mac_to_eeprom(netinfo.mac[5]);
+                                close(SOCK_TCPS);
+                                wizchip_setnetinfo(&netinfo);
+                                net_changed = 1;
                             }
                             idx = (uint16_t)rlen; /* command consumes the rest of this receive */
                         }
@@ -467,7 +518,7 @@ void main(void)
                             idx += 1;   /* resync on unexpected byte instead of losing the rest */
                         }
                     }
-                    if(ip_changed) break; /* socket just got closed under us - restart clean next pass */
+                    if(net_changed) break; /* socket just got closed under us - restart clean next pass */
                 }
             }
 

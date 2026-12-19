@@ -106,6 +106,7 @@ int8_t listen(uint8_t sn) {
 int8_t disconnect(uint8_t sn)
 {
    uint32_t wt;
+   uint32_t kick;
    CHECK_SOCKNUM();
    CHECK_SOCKMODE(Sn_MR_TCP);
 	setSn_CR(sn,Sn_CR_DISCON);
@@ -114,8 +115,17 @@ int8_t disconnect(uint8_t sn)
 	sock_is_sending &= ~(1<<sn);
    if(sock_io_mode & (1<<sn)) return SOCK_BUSY;
 	wt = 200000UL; /* backstop in case Sn_IR_TIMEOUT itself can't be read back (SPI noise) */
+	/* A normal TCP close handshake (retransmit/ack round trips) can take a
+	 * second or two under healthy hardware - refresh the watchdog for a
+	 * bounded grace period so that isn't mistaken for a hang. Stop feeding
+	 * it once the grace period is spent: if we're still here after that,
+	 * something is genuinely wedged (e.g. dead SPI), and the independent
+	 * watchdog should be left free to reset/recover the MCU as designed,
+	 * instead of being kept fed for the full 200000-iteration backstop. */
+	kick = 20000UL;
 	while(getSn_SR(sn) != SOCK_CLOSED)
 	{
+	   if(kick) { IWDG->KR = 0xAA; kick--; }
 	   if(getSn_IR(sn) & Sn_IR_TIMEOUT)
 	   {
 	      close(sn);
@@ -152,8 +162,11 @@ int32_t send(uint8_t sn, uint8_t * buf, uint16_t len)
       }
       else if(tmp & Sn_IR_TIMEOUT)
       {
+         /* W5500 exhausted its own TCP retransmits for the earlier send -
+          * the peer is gone, this isn't an SPI/hardware fault, so don't
+          * ask the caller to do a full chip recover. */
          close(sn);
-         return SOCKERR_TIMEOUT;
+         return SOCKERR_SOCKSTATUS;
       }
       else return SOCK_BUSY;
    }
@@ -174,8 +187,11 @@ int32_t send(uint8_t sn, uint8_t * buf, uint16_t len)
          if(len <= freesize) break;
          if(--wait == 0)
          {
+            /* Peer just isn't reading (normal TCP backpressure), not a
+             * hardware/SPI fault - report it as a status problem so the
+             * caller disconnects instead of doing a full chip recover. */
             close(sn);
-            return SOCKERR_TIMEOUT;
+            return SOCKERR_SOCKSTATUS;
          }
       }
    }

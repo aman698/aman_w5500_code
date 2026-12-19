@@ -4,32 +4,8 @@
 #include "stm8s_clk.h"
 #include "wizchip_conf.h"
 #include "socket.h"
+#include "config.h"   /* single source of truth for all pin assignments */
 #include <string.h>   // ADD THIS
-/* Hardware Reset Input */
-#define HARDRST_PORT    GPIOB
-#define HARDRST_PIN     GPIO_PIN_7
-
-/* W5500 SPI Pins */
-#define W5500_SCK_PORT  GPIOC
-#define W5500_SCK_PIN   GPIO_PIN_5
-
-#define W5500_MOSI_PORT GPIOC
-#define W5500_MOSI_PIN  GPIO_PIN_6
-
-#define W5500_MISO_PORT GPIOC
-#define W5500_MISO_PIN  GPIO_PIN_7
-
-/* W5500 Chip Select */
-#define W5500_CS_PORT   GPIOA
-#define W5500_CS_PIN    GPIO_PIN_3
-
-/* W5500 Reset */
-#define W5500_RST_PORT  GPIOE
-#define W5500_RST_PIN   GPIO_PIN_5
-
-/* W5500 Interrupt */
-#define W5500_INT_PORT  GPIOF
-#define W5500_INT_PIN   GPIO_PIN_4
 
 #define SOCK_TCPS      0
 #define TCP_PORT       5000
@@ -181,23 +157,36 @@ void wizchip_deselect(void)
     GPIO_WriteHigh(W5500_CS_PORT,W5500_CS_PIN);
 }
 
+/* Bounds each SPI flag wait so a glitched peripheral (e.g. EMI from relay
+ * switching) can't spin here forever - without this, the timeouts built
+ * into every higher-level W5500 register access (WAIT_WHILE in socket.c,
+ * the retry loops in w5500.c) never get a chance to run, since they all
+ * assume this byte-level primitive always returns. */
+#define SPI_BYTE_TIMEOUT  5000
+
 ////////////////////////////////////////////////////
 void spi_writebyte(uint8_t wb)
 {
+    uint16_t wt;
+
     SPI_SendData(wb);
 
-    while(SPI_GetFlagStatus(SPI_FLAG_TXE)==RESET);
+    wt = SPI_BYTE_TIMEOUT;
+    while(SPI_GetFlagStatus(SPI_FLAG_TXE)==RESET) { if(--wt==0) return; }
 
-    while(SPI_GetFlagStatus(SPI_FLAG_RXNE)==RESET);
+    wt = SPI_BYTE_TIMEOUT;
+    while(SPI_GetFlagStatus(SPI_FLAG_RXNE)==RESET) { if(--wt==0) return; }
 
     SPI_ReceiveData();
 }
 
 uint8_t spi_readbyte(void)
 {
+    uint16_t wt = SPI_BYTE_TIMEOUT;
+
     SPI_SendData(0xFF);
 
-    while(SPI_GetFlagStatus(SPI_FLAG_RXNE)==RESET);
+    while(SPI_GetFlagStatus(SPI_FLAG_RXNE)==RESET) { if(--wt==0) return 0xFF; }
 
     return SPI_ReceiveData();
 }
@@ -294,7 +283,7 @@ void GPIO_Config(void)
     GPIO_Init(HARDRST_PORT, HARDRST_PIN, GPIO_MODE_IN_PU_NO_IT);
 }
 
-/* "Board is up" indicator: pulse all 6 relays on together for 500ms,
+/* "Board is up" indicator: pulse all 6 relays on together for 3s,
  * then off, once at boot - before the watchdog/network even start. */
 void boot_relay_indicator(void)
 {

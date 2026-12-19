@@ -23,22 +23,20 @@
     border-bottom: 1.5pt solid #8fb46f; padding-bottom: 2pt;
     margin: 14pt 0 6pt; break-after: avoid;
   }
-  h3 { font-size: 11pt; margin: 10pt 0 3pt; break-after: avoid; }
   p { margin: 3pt 0 5pt; }
   ul, ol { margin: 3pt 0 6pt; padding-left: 16pt; }
   li { margin: 1.5pt 0; }
-  code { font-family: Consolas, "Courier New", monospace; font-size: 9.5pt; }
+  code { font-family: Consolas, "Courier New", monospace; font-size: 10pt; font-weight: bold; color: #1f4e9a; }
   .cmd {
     font-family: Consolas, "Courier New", monospace; font-size: 11pt; font-weight: bold;
     color: #1f4e9a; background: #f2f5fa; border-left: 3pt solid #1f4e9a;
     padding: 3pt 8pt; margin: 4pt 0 5pt; break-inside: avoid; break-after: avoid;
   }
-  table.all td:first-child code { white-space: nowrap; font-size: 9pt; }
-  table { border-collapse: collapse; width: 100%; margin: 4pt 0 8pt; font-size: 9.5pt; }
+  table { border-collapse: collapse; width: 100%; margin: 4pt 0 8pt; font-size: 10pt; }
   tr { break-inside: avoid; }
-  th, td { border: 0.6pt solid #b9b9b9; padding: 2.5pt 6pt; text-align: left; vertical-align: top; }
+  th, td { border: 0.6pt solid #b9b9b9; padding: 3pt 6pt; text-align: left; vertical-align: top; }
   th { background: #eef2e8; }
-  td.c, th.c { text-align: center; }
+  td.cmdcol { white-space: nowrap; }
   .keep { break-inside: avoid; }
   .note { font-size: 9.5pt; color: #444; }
 </style>
@@ -50,173 +48,92 @@
 <p class="doc">Communication Protocol</p>
 <p class="rev">Revision: December 2026</p>
 
-<h2>1. Connection</h2>
+<div class="keep">
+<h2>1. Connecting</h2>
 <table>
-  <tr><th style="width:34%">Connection</th><td>TCP/IP over Ethernet. The controller is the server.</td></tr>
-  <tr><th>Default IP address</th><td><code>192.168.100.111</code> (change with <code>I</code>)</td></tr>
-  <tr><th>Subnet mask / Gateway</th><td><code>255.255.255.0</code> / <code>192.168.100.1</code> (fixed)</td></tr>
-  <tr><th>TCP port</th><td><code>5000</code></td></tr>
-  <tr><th>Default MAC address</th><td><code>00:08:DC:11:22:33</code> (last byte: <code>M:</code>)</td></tr>
+  <tr><th style="width:40%">IP address</th><td><code>192.168.100.111</code></td></tr>
+  <tr><th>Port</th><td><code>5000</code></td></tr>
+  <tr><th>MAC address</th><td><code>00:08:DC:11:22:33</code></td></tr>
 </table>
-<ul>
-  <li>Commands are plain ASCII text and need no line ending. A CR LF (<code>\r\n</code>) or other characters
-      between commands are skipped, so a terminal that adds one works too.</li>
-  <li>Commands are case-sensitive: send <code>R</code>, <code>I</code> and <code>M</code> as capital letters.</li>
-  <li>The controller takes one TCP connection at a time. Close it before connecting from another PC.</li>
-  <li>The controller does not reply to commands. It sends only the status line (section 6), which shows the
-      new relay states.</li>
-  <li>The PC must be on the same network as the controller, for example PC IP <code>192.168.100.10</code>,
-      mask <code>255.255.255.0</code>.</li>
-  <li>After power-on the controller accepts a connection once its relay check has finished, about 4 seconds.
-      See section 7.</li>
-</ul>
-
-<h2>2. How it works</h2>
-<p>The controller has 6 relay outputs (R1&ndash;R6) and 4 digital inputs (DI1&ndash;DI4). A PC switches the relays
-   and reads the inputs over the network:</p>
 <ol>
-  <li>The PC connects to the controller (TCP, port <code>5000</code>). The controller is the server, the PC is
-      the client.</li>
-  <li>As soon as the PC connects, the controller starts sending a status line with the state of every input
-      and relay: every 300 ms, and at once when an input changes.</li>
-  <li>To switch a relay, the PC sends a relay command such as <code>R1,1</code>. The relay switches at once,
-      and the next status line shows it.</li>
-  <li>An input is active while it is connected to GND, for example through a switch or a dry contact. The
-      status line shows <code>1</code> while it is connected and <code>0</code> while it is open.</li>
-  <li>If the connection drops, the relays stay as they are. When the PC connects again, the first status line
-      shows the current states.</li>
+  <li>Set the PC's IP address to <code>192.168.100.10</code> and subnet mask to <code>255.255.255.0</code>.</li>
+  <li>Open Hercules (or any TCP client), go to <b>TCP Client</b>, enter IP <code>192.168.100.111</code> and
+      port <code>5000</code>, and click <b>Connect</b>.</li>
+  <li>Lines such as <code>IN:0000 OUT:000000</code> start to arrive. The controller is connected (section 4).</li>
+  <li>Type a command from the tables below and click <b>Send</b>.</li>
 </ol>
-
-<div class="keep">
-<h3>Example</h3>
-<p>PC at <code>192.168.100.10</code> (mask <code>255.255.255.0</code>), controller at its default address
-   <code>192.168.100.111</code>. Hercules or any other TCP client can be used as the PC software.</p>
-<table>
-  <tr><th class="c" style="width:5%">#</th><th style="width:36%">PC</th><th>Controller</th></tr>
-  <tr><td class="c">1</td><td>Connects to <code>192.168.100.111</code>, port <code>5000</code></td>
-      <td>Accepts and sends <code>IN:0000 OUT:000000</code></td></tr>
-  <tr><td class="c">2</td><td>&ndash;</td><td>Sends the same line every 300 ms</td></tr>
-  <tr><td class="c">3</td><td>Sends <code>R1,1</code></td>
-      <td>Switches relay 1 on. Next line: <code>IN:0000 OUT:100000</code></td></tr>
-  <tr><td class="c">4</td><td>&ndash;</td>
-      <td>Input DI2 is connected to GND: sends <code>IN:0100 OUT:100000</code> at once</td></tr>
-  <tr><td class="c">5</td><td>Sends <code>R1,0</code></td>
-      <td>Switches relay 1 off. Next line: <code>IN:0100 OUT:000000</code></td></tr>
-</table>
-</div>
-
-<h2>3. All commands</h2>
-<table class="all">
-  <tr><th style="width:40%">Command</th><th>Purpose</th><th class="c" style="width:9%">Section</th></tr>
-  <tr><td><code>R&lt;n&gt;,&lt;s&gt;</code></td><td>Switch relay n on or off</td><td class="c">4</td></tr>
-  <tr><td><code>I&lt;a&gt;.&lt;b&gt;.&lt;c&gt;.&lt;d&gt;</code></td><td>Controller IP address</td><td class="c">5</td></tr>
-  <tr><td><code>M:&lt;hh&gt;</code></td><td>Last byte of the MAC address</td><td class="c">5</td></tr>
-  <tr><td><code>IN:dddd OUT:dddddd</code></td><td>Status line, sent by the controller to the PC</td><td class="c">6</td></tr>
-</table>
-
-<div class="keep">
-<h2>4. Relay commands</h2>
-<div class="cmd">R&lt;n&gt;,&lt;s&gt;</div>
-<table>
-  <tr><th style="width:17%">Field</th><th>Values</th></tr>
-  <tr><td><code>R</code></td><td>Fixed. Capital R.</td></tr>
-  <tr><td><code>n</code></td><td>Relay number, <code>1</code>&ndash;<code>6</code>. Other numbers are ignored.</td></tr>
-  <tr><td><code>,</code></td><td>Fixed separator.</td></tr>
-  <tr><td><code>s</code></td><td><code>1</code> switches the relay on, <code>0</code> switches it off.
-      Any character other than <code>1</code> also switches it off.</td></tr>
-</table>
-</div>
-
-<h3>Examples</h3>
-<table class="keep">
-  <tr><th style="width:40%">Command</th><th>Result</th></tr>
-  <tr><td><code>R1,1</code></td><td>Relay 1 on</td></tr>
-  <tr><td><code>R1,0</code></td><td>Relay 1 off</td></tr>
-  <tr><td><code>R6,1</code></td><td>Relay 6 on</td></tr>
-  <tr><td><code>R1,1R2,1R3,0</code></td><td>Relays 1 and 2 on, relay 3 off, in that order</td></tr>
-</table>
-<ul>
-  <li>Several relay commands can go in one write. Send at most 7 at a time (5 if each one ends in
-      <code>\r\n</code>), and wait at least 50 ms before the next write. The controller reads up to 31 bytes
-      at a time, and a command cut off at that point is lost.</li>
-  <li>The status line shows the change within about 300 ms (section 6).</li>
-  <li>Relays keep their state when the connection closes. They are not saved: after power-on or an
-      automatic restart, all relays are off.</li>
-</ul>
-
-<h2>5. Settings commands</h2>
-<p>Plain text, no spaces. The controller saves the setting at once and keeps it after power-off. The new setting
-   takes effect at once: the connection closes and the controller listens again with the new setting.
-   Send a settings command on its own: anything after it in the same write is ignored.</p>
-<table>
-  <tr><th style="width:27%">Command</th><th>What it sets</th><th style="width:22%">Default</th></tr>
-  <tr><td><code>I&lt;a&gt;.&lt;b&gt;.&lt;c&gt;.&lt;d&gt;</code><br><code>I192.168.100.222</code></td>
-      <td>The controller's IP address: four numbers, 0&ndash;255, separated by dots. Reconnect at the new
-          address. A command without exactly four numbers is ignored and nothing is saved.
-          The range is not checked: a number above 255 gives a wrong address.</td>
-      <td><code>192.168.100.111</code></td></tr>
-  <tr><td><code>M:&lt;hh&gt;</code><br><code>M:3A</code><br><code>M:3a</code></td>
-      <td>The last byte of the MAC address: exactly 2 hex digits, <code>00</code>&ndash;<code>FF</code>, capital or
-          small letters. <code>M:3A</code> gives <code>00:08:DC:11:22:3A</code>. Any other value is ignored and
-          nothing is saved. Give each controller on a network a different value.</td>
-      <td><code>33</code><br>(<code>00:08:DC:11:22:33</code>)</td></tr>
-</table>
-<ul>
-  <li>The subnet mask (<code>255.255.255.0</code>) and gateway (<code>192.168.100.1</code>) cannot be changed.</li>
-  <li>After an <code>M:</code> command the PC may still use the old MAC address for a few seconds. If it cannot
-      reconnect, run <code>arp -d &lt;controller IP address&gt;</code> on the PC as administrator.</li>
-  <li>To return to the defaults, see section 8.</li>
-</ul>
-
-<h2>6. Status line (controller to PC)</h2>
-<div class="cmd">IN:dddd OUT:dddddd\r\n</div>
-<table>
-  <tr><th style="width:17%">Field</th><th>Values</th></tr>
-  <tr><td><code>IN:</code></td><td>4 digits, one for each input DI1&ndash;DI4, in order. <code>1</code> = input active
-      (connected to GND), <code>0</code> = input open.</td></tr>
-  <tr><td><code>OUT:</code></td><td>6 digits, one for each relay R1&ndash;R6, in order. <code>1</code> = on,
-      <code>0</code> = off.</td></tr>
-</table>
-<p>20 characters in all, ending in <code>\r\n</code>. Example:</p>
-<div class="cmd">IN:1000 OUT:100010\r\n</div>
-<p>Input DI1 is active, the other inputs are open. Relays 1 and 5 are on, the others off.</p>
-<p>The controller sends the status line:</p>
-<ul>
-  <li>once, as soon as the PC connects;</li>
-  <li>every 300 ms while connected, so the PC can tell the link is alive;</li>
-  <li>at once when an input changes.</li>
-</ul>
-<ul>
-  <li>A relay command shows in the next status line, within about 300 ms.</li>
-  <li>An input change counts only once it reads the same twice in a row, about 10 ms apart, so contact
-      bounce does not send extra lines.</li>
-</ul>
-
-<div class="keep">
-<h2>7. Power-on</h2>
-<ol>
-  <li>All 6 relays switch on together for 3 seconds, then off. This shows the board is working.
-      <b>Loads connected to the relays are switched on during these 3 seconds.</b></li>
-  <li>The controller starts the network with the saved IP address and MAC address, or the defaults if none
-      were saved.</li>
-  <li>The controller accepts a connection. All relays are off.</li>
-</ol>
-<p>If the controller stops responding, it restarts by itself (watchdog) and goes through the same steps:
-   the relays switch on for 3 seconds, then all are off.</p>
 </div>
 
 <div class="keep">
-<h2>8. Factory reset</h2>
-<p>Press and hold the HARDRST button for about 3 seconds. The IP address and MAC address return to their
-   defaults and are saved, the connection closes, and the controller listens at the default address.
-   The relays keep their state, and the controller does not restart.</p>
+<h2>2. Relay commands</h2>
 <table>
-  <tr><th style="width:40%">Setting</th><th>Default</th></tr>
-  <tr><td>IP address</td><td><code>192.168.100.111</code></td></tr>
-  <tr><td>Subnet mask / Gateway</td><td><code>255.255.255.0</code> / <code>192.168.100.1</code></td></tr>
-  <tr><td>MAC address</td><td><code>00:08:DC:11:22:33</code></td></tr>
-  <tr><td>TCP port</td><td><code>5000</code></td></tr>
+  <tr><th style="width:16%">Command</th><th style="width:34%">What happens</th>
+      <th style="width:16%">Command</th><th>What happens</th></tr>
+  <tr><td class="cmdcol"><code>R1,1</code></td><td>Relay 1 turns ON</td><td class="cmdcol"><code>R1,0</code></td><td>Relay 1 turns OFF</td></tr>
+  <tr><td class="cmdcol"><code>R2,1</code></td><td>Relay 2 turns ON</td><td class="cmdcol"><code>R2,0</code></td><td>Relay 2 turns OFF</td></tr>
+  <tr><td class="cmdcol"><code>R3,1</code></td><td>Relay 3 turns ON</td><td class="cmdcol"><code>R3,0</code></td><td>Relay 3 turns OFF</td></tr>
+  <tr><td class="cmdcol"><code>R4,1</code></td><td>Relay 4 turns ON</td><td class="cmdcol"><code>R4,0</code></td><td>Relay 4 turns OFF</td></tr>
+  <tr><td class="cmdcol"><code>R5,1</code></td><td>Relay 5 turns ON</td><td class="cmdcol"><code>R5,0</code></td><td>Relay 5 turns OFF</td></tr>
+  <tr><td class="cmdcol"><code>R6,1</code></td><td>Relay 6 turns ON</td><td class="cmdcol"><code>R6,0</code></td><td>Relay 6 turns OFF</td></tr>
 </table>
+<p>Several commands can be sent together, up to 7 at a time:</p>
+<table>
+  <tr><th style="width:32%">Command</th><th>What happens</th></tr>
+  <tr><td class="cmdcol"><code>R1,1R2,1R3,1</code></td><td>Relays 1, 2 and 3 turn ON</td></tr>
+  <tr><td class="cmdcol"><code>R1,0R2,0R3,0</code></td><td>Relays 1, 2 and 3 turn OFF</td></tr>
+</table>
+</div>
+
+<div class="keep">
+<h2>3. Settings commands</h2>
+<table>
+  <tr><th style="width:24%">Command</th><th>What happens</th></tr>
+  <tr><td class="cmdcol"><code>I192.168.100.222</code></td>
+      <td>The controller's IP address changes to <code>192.168.100.222</code>. The connection closes:
+          connect again to the new address. Write any address after <code>I</code>, in the same form.</td></tr>
+  <tr><td class="cmdcol"><code>M:3A</code></td>
+      <td>The MAC address changes to <code>00:08:DC:11:22:3A</code>. The connection closes: connect again.
+          After <code>M:</code> write any 2 characters from <code>00</code> to <code>FF</code>
+          (digits 0&ndash;9 and letters A&ndash;F).</td></tr>
+</table>
+<p>The new IP address and MAC address stay after the power is switched off. To go back to the original ones,
+   see section 6.</p>
+</div>
+
+<div class="keep">
+<h2>4. What the controller sends</h2>
+<p>While connected, the controller sends a line like this every 300 ms, and at once when an input changes:</p>
+<div class="cmd">IN:0000 OUT:000000</div>
+<table>
+  <tr><th style="width:24%">Part</th><th>Meaning</th></tr>
+  <tr><td class="cmdcol"><code>IN:0000</code></td><td>The 4 inputs, 1 to 4 from the left. <code>1</code> = input ON
+      (contact closed to GND), <code>0</code> = input OFF.</td></tr>
+  <tr><td class="cmdcol"><code>OUT:000000</code></td><td>The 6 relays, 1 to 6 from the left. <code>1</code> = relay ON,
+      <code>0</code> = relay OFF.</td></tr>
+</table>
+<table>
+  <tr><th style="width:32%">Line received</th><th>Meaning</th></tr>
+  <tr><td class="cmdcol"><code>IN:0000 OUT:000000</code></td><td>All inputs OFF, all relays OFF</td></tr>
+  <tr><td class="cmdcol"><code>IN:0000 OUT:100000</code></td><td>Relay 1 ON</td></tr>
+  <tr><td class="cmdcol"><code>IN:0100 OUT:000000</code></td><td>Input 2 ON</td></tr>
+  <tr><td class="cmdcol"><code>IN:1000 OUT:100010</code></td><td>Input 1 ON, relays 1 and 5 ON</td></tr>
+</table>
+<p>The controller does not send a separate answer to a command. The next line shows the result.</p>
+</div>
+
+<div class="keep">
+<h2>5. Power-on</h2>
+<p>When the power comes on, all 6 relays turn ON for 3 seconds and then OFF. This shows the controller is
+   working. <b>Anything connected to the relays also turns on for these 3 seconds.</b></p>
+<p>After about 4 seconds the controller is ready to connect, with all relays OFF. If the controller ever stops
+   working, it restarts by itself in the same way.</p>
+</div>
+
+<div class="keep">
+<h2>6. Factory reset</h2>
+<p>Press and hold the <b>HARDRST</b> button for about 3 seconds. The IP address goes back to
+   <code>192.168.100.111</code> and the MAC address to <code>00:08:DC:11:22:33</code>. The connection closes:
+   connect again to <code>192.168.100.111</code>. The relays stay as they are.</p>
 </div>
 
 </body>

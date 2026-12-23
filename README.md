@@ -24,7 +24,8 @@ outputs.
 Network: static IP, configured in `main.c` (`netinfo`), default
 `192.168.100.111`, mask `255.255.255.0`, gateway `192.168.100.1` - unless a
 different IP has been saved (see below), in which case the saved one is
-used instead. TCP server listens on **port 5000**, one connection at a
+used instead. The gateway always follows the IP's series (`a.b.c.1`), so
+it changes together with the IP. TCP server listens on **port 5000**, one connection at a
 time (socket 0 only; socket 1 is not used).
 
 ## Command protocol (PC -> controller)
@@ -48,6 +49,20 @@ instead of only looking at the first one.
 
 Example: `I192.168.100.222` sets the IP to `192.168.100.222`.
 
+The same command also moves the card to a different network series: the
+gateway is always set to the new IP's first three numbers + `.1`.
+
+| Command            | IP                | Gateway         |
+|--------------------|-------------------|-----------------|
+| `I192.168.100.222` | `192.168.100.222` | `192.168.100.1` |
+| `I192.168.1.50`    | `192.168.1.50`    | `192.168.1.1`   |
+| `I10.0.5.20`       | `10.0.5.20`       | `10.0.5.1`      |
+
+- The mask stays `255.255.255.0`.
+- The gateway is not stored separately: it's worked out from the saved IP
+  at every boot (`set_gw_from_ip()`), so a card flashed with this firmware
+  that already has an IP saved gets the matching gateway with no extra step.
+- Don't give the card an IP ending in `.1` - that is the gateway's address.
 - Send it as plain ASCII text (same as relay commands) - any trailing
   `\r\n` your terminal appends is ignored.
 - The new IP is written directly to the STM8's Data EEPROM (address

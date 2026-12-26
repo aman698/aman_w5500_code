@@ -23,8 +23,8 @@ outputs.
 
 Network: static IP, configured in `main.c` (`netinfo`), default
 `192.168.100.111`, mask `255.255.255.0`, gateway `192.168.100.1` - unless a
-different IP has been saved (see below), in which case the saved one is
-used instead. TCP server listens on **port 5000**, one connection at a
+different IP or gateway has been saved (see below), in which case the saved
+one is used instead. TCP server listens on **port 5000**, one connection at a
 time (socket 0 only; socket 1 is not used).
 
 ## Command protocol (PC -> controller)
@@ -44,20 +44,38 @@ Commands can be sent back-to-back in one TCP write (e.g. `R1,1R2,0`) - the
 firmware scans the whole received chunk for every complete 4-byte command
 instead of only looking at the first one.
 
-### Change the card's IP: `I<a>.<b>.<c>.<d>`
+### Change IP and gateway: `I<ip>,G<gateway>`
 
-Example: `I192.168.100.222` sets the IP to `192.168.100.222`.
+Example: `I192.168.10.222,G192.168.10.1` sets the IP to `192.168.10.222`
+**and** the gateway to `192.168.10.1`. Defaults: IP `192.168.100.111`,
+gateway `192.168.100.1`.
 
-- Send it as plain ASCII text (same as relay commands) - any trailing
-  `\r\n` your terminal appends is ignored.
-- The new IP is written directly to the STM8's Data EEPROM (address
-  0x4000, byte-pointer writes after unlocking `FLASH->DUKR` - not via
-  Cosmic's `@eeprom` qualifier, see the flash-budget note below for why)
-  immediately, so it survives a power cycle.
-- The current TCP connection is dropped right away (the IP under it just
-  changed) and the socket reopens listening on the **new** IP - reconnect
-  your PC client to that new address on port 5000.
-- Send this on its own, not mixed with a relay command in the same write.
+- Write it exactly like that: `I` + IP, a comma, `G` + gateway, no spaces.
+  Any trailing `\r\n` your terminal appends is ignored.
+- **Both are required.** There is no IP-only or gateway-only command: an IP
+  alone (`I192.168.10.222`), a missing gateway (`I192.168.10.222,G`) or an
+  invalid one (`I192.168.10.222,G192.168.10`) rejects the whole command and
+  neither the IP nor the gateway changes.
+- To change only one of them, send the other one's current value again,
+  e.g. same IP, new gateway: `I192.168.100.111,G192.168.100.5`.
+- Both are written to the STM8's Data EEPROM right away (IP: 0x4001..0x4004,
+  marker 0x4000; gateway: 0x4008..0x400B, marker 0x4007 - byte-pointer
+  writes after unlocking `FLASH->DUKR`, not via Cosmic's `@eeprom`
+  qualifier, see the flash-budget note below for why), so they survive a
+  power cycle.
+- The current TCP connection is dropped right away and the socket reopens
+  listening on the (new) IP - reconnect your PC client to it on port 5000.
+  This happens even if the IP stayed the same.
+- The longest form, `I192.168.100.222,G192.168.100.254\r\n`, is 35 bytes;
+  `rxbuf` is 48 bytes so it always arrives in one read and the gateway
+  can't be cut off.
+- Send it on its own, as one line in one write, not mixed with a relay
+  command. If the network splits it into two packets (very rare on a LAN),
+  nothing changes; just send it again.
+- The gateway is only used to reach a PC in another network through a
+  router; a PC in the same series talks to the card directly. Use a gateway
+  in the same series as the card's IP (e.g. `192.168.10.222` ->
+  `192.168.10.1`). Each number must be 0-255 (not checked by the firmware).
 
 ### Change the last MAC byte: `M:<hh>` (4 bytes)
 
@@ -81,9 +99,9 @@ Example: `M:3A` sets the MAC to `00:08:DC:11:22:3A`. The default is
 
 Holding `HARDRST` low for about 2-3 seconds (not a quick tap, to avoid an
 accidental reset from a brush/bump) re-applies the compiled-in default IP
-`192.168.100.111` **and** default MAC `00:08:DC:11:22:33`, saves both to
-EEPROM, and reopens the socket with them. Use this if a custom IP/MAC was
-set and forgotten.
+`192.168.100.111`, default gateway `192.168.100.1` **and** default MAC
+`00:08:DC:11:22:33`, saves all three to EEPROM, and reopens the socket with
+them. Use this if a custom IP/gateway/MAC was set and forgotten.
 
 ## Status stream (controller -> PC)
 

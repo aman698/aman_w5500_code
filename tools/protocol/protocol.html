@@ -52,6 +52,7 @@
 <h2>1. Connecting</h2>
 <table>
   <tr><th style="width:40%">IP address</th><td><code>192.168.100.111</code></td></tr>
+  <tr><th>Gateway</th><td><code>192.168.100.1</code></td></tr>
   <tr><th>Port</th><td><code>5000</code></td></tr>
   <tr><th>MAC address</th><td><code>00:08:DC:11:22:33</code></td></tr>
 </table>
@@ -86,18 +87,16 @@
 
 <div class="keep">
 <h2>3. Settings commands</h2>
-<table>
-  <tr><th style="width:24%">Command</th><th>What happens</th></tr>
-  <tr><td class="cmdcol"><code>I192.168.100.222</code></td>
-      <td>The controller's IP address changes to <code>192.168.100.222</code>. The connection closes:
-          connect again to the new address. Write any address after <code>I</code>, in the same form.</td></tr>
-  <tr><td class="cmdcol"><code>M:3A</code></td>
-      <td>The MAC address changes to <code>00:08:DC:11:22:3A</code>. The connection closes: connect again.
-          After <code>M:</code> write any 2 characters from <code>00</code> to <code>FF</code>
-          (digits 0&ndash;9 and letters A&ndash;F).</td></tr>
-</table>
-<p>The new IP address and MAC address stay after the power is switched off. To go back to the original ones,
-   see section 6.</p>
+<p><b>Change the IP address and gateway</b> (always both, with a comma and no spaces):</p>
+<div class="cmd">I192.168.10.222,G192.168.10.1</div>
+<p>IP becomes <code>192.168.10.222</code> and gateway <code>192.168.10.1</code>. The connection closes: connect again
+   to the new IP. If either address is missing or wrong, nothing changes. To keep one of them, write its
+   current value again.</p>
+<p><b>Change the MAC address:</b></p>
+<div class="cmd">M:3A</div>
+<p>MAC becomes <code>00:08:DC:11:22:3A</code> (after <code>M:</code> use <code>00</code> to <code>FF</code>).
+   The connection closes: connect again.</p>
+<p>All settings stay after the power is switched off. To go back to the original ones, see section 6.</p>
 </div>
 
 <div class="keep">
@@ -132,8 +131,9 @@
 <div class="keep">
 <h2>6. Factory reset</h2>
 <p>Press and hold the <b>HARDRST</b> button for about 3 seconds. The IP address goes back to
-   <code>192.168.100.111</code> and the MAC address to <code>00:08:DC:11:22:33</code>. The connection closes:
-   connect again to <code>192.168.100.111</code>. The relays stay as they are.</p>
+   <code>192.168.100.111</code>, the gateway to <code>192.168.100.1</code> and the MAC address to
+   <code>00:08:DC:11:22:33</code>. The connection closes: connect again to <code>192.168.100.111</code>.
+   The relays stay as they are.</p>
 </div>
 
 </body>

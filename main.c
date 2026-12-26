@@ -16,7 +16,10 @@
  * has as much headroom as possible before TX_FSR runs out. */
 uint8_t txsize[8]={16,0,0,0,0,0,0,0};
 uint8_t rxsize[8]={16,0,0,0,0,0,0,0};
-uint8_t rxbuf[32];
+/* Up to 47 bytes are read per pass: the longest command,
+ * "I192.168.100.222,G192.168.100.254\r\n" (35 bytes), must fit in one read,
+ * or the gateway would be cut off and saved wrong. */
+uint8_t rxbuf[48];
 
 /* Compiled-in default for the last MAC byte - used until one is set via
  * the "M:XX" command, and restored by the reset button. */
@@ -43,13 +46,15 @@ wiz_NetInfo netinfo=
  * chip this reads as erased (0x00), so the compiled-in default above is
  * used until the user sets one via the "I..." command or the reset
  * button writes the default via apply_default_ip()+save_ip_to_eeprom().
- * The last MAC byte works the same way with its own marker at 0x4005, so
- * IP and MAC can be saved independently of each other. */
+ * The last MAC byte and the gateway work the same way, each with its own
+ * marker, so IP, MAC and gateway can be saved independently of each other. */
 #define EE_MAGIC          0xA5
 #define EE_MAGIC_ADDR     ((volatile uint8_t*)0x4000)
 #define EE_IP_ADDR        ((volatile uint8_t*)0x4001)  /* 0x4001..0x4004 */
 #define EE_MAC_MAGIC_ADDR ((volatile uint8_t*)0x4005)
 #define EE_MAC_ADDR       ((volatile uint8_t*)0x4006)
+#define EE_GW_MAGIC_ADDR  ((volatile uint8_t*)0x4007)
+#define EE_GW_ADDR        ((volatile uint8_t*)0x4008)  /* 0x4008..0x400B */
 
 void ee_unlock(void)
 {
@@ -97,6 +102,35 @@ void apply_default_ip(void)
     netinfo.ip[3] = 111;
 }
 
+void save_gw_to_eeprom(uint8_t *gw)
+{
+    ee_unlock();
+    EE_GW_ADDR[0] = gw[0]; ee_wait_done();
+    EE_GW_ADDR[1] = gw[1]; ee_wait_done();
+    EE_GW_ADDR[2] = gw[2]; ee_wait_done();
+    EE_GW_ADDR[3] = gw[3]; ee_wait_done();
+    *EE_GW_MAGIC_ADDR = EE_MAGIC; ee_wait_done();
+}
+
+void load_gw_from_eeprom(void)
+{
+    if(*EE_GW_MAGIC_ADDR == EE_MAGIC)
+    {
+        netinfo.gw[0] = EE_GW_ADDR[0];
+        netinfo.gw[1] = EE_GW_ADDR[1];
+        netinfo.gw[2] = EE_GW_ADDR[2];
+        netinfo.gw[3] = EE_GW_ADDR[3];
+    }
+}
+
+void apply_default_gw(void)
+{
+    netinfo.gw[0] = 192;
+    netinfo.gw[1] = 168;
+    netinfo.gw[2] = 100;
+    netinfo.gw[3] = 1;
+}
+
 void save_mac_to_eeprom(uint8_t last)
 {
     ee_unlock();
@@ -121,7 +155,9 @@ uint8_t hex_nibble(uint8_t c)
 
 /* Parses "d.d.d.d" (1-3 decimal digits per octet) starting at s, stopping
  * at the first char that isn't a digit or '.', or after maxlen chars.
- * Returns 1 and fills out[4] on success, 0 if the text isn't a valid IP. */
+ * On success fills out[4] and returns how many chars the address used
+ * (always >= 7), so the caller can look at what follows it; returns 0 if
+ * the text isn't a valid IP. */
 uint8_t parse_ip(uint8_t *s, uint8_t maxlen, uint8_t *out)
 {
     uint8_t i, c, val = 0, oct = 0, got_digit = 0;
@@ -145,7 +181,7 @@ uint8_t parse_ip(uint8_t *s, uint8_t maxlen, uint8_t *out)
     }
     if(!got_digit || oct != 3) return 0;
     out[3] = val;
-    return 1;
+    return i;
 }
 
 /* Status frame sent to the PC: "IN:dddd OUT:dddddd\r\n"
@@ -364,6 +400,7 @@ void main(void)
 
     load_ip_from_eeprom();
     load_mac_from_eeprom();
+    load_gw_from_eeprom();
 
     W5500_Reset();
     W5500_Init();
@@ -373,7 +410,7 @@ void main(void)
         IWDG->KR = 0xAA;   /* refresh: proves the loop is still alive */
 
         /* Default-settings button: hold ~2-3s to avoid an accidental brush/bump
-         * resetting the configured IP + MAC. One-shot per hold via rst_btn_fired. */
+         * resetting the configured IP + MAC + gateway. One-shot per hold via rst_btn_fired. */
         if(GPIO_ReadInputPin(HARDRST_PORT, HARDRST_PIN) == RESET)
         {
             if(rst_btn_counter < 60000) rst_btn_counter++;
@@ -384,6 +421,8 @@ void main(void)
                 save_ip_to_eeprom(netinfo.ip);
                 netinfo.mac[5] = DEFAULT_MAC_LAST;
                 save_mac_to_eeprom(DEFAULT_MAC_LAST);
+                apply_default_gw();
+                save_gw_to_eeprom(netinfo.gw);
                 close(SOCK_TCPS);
                 wizchip_setnetinfo(&netinfo);
             }
@@ -447,15 +486,32 @@ void main(void)
                     {
                         if(rxbuf[idx]=='I')
                         {
-                            /* "I192.168.100.222" - set + persist a new IP */
-                            uint8_t newip[4];
-                            if(parse_ip(&rxbuf[idx+1], (uint8_t)(rlen - idx - 1), newip))
+                            /* "I192.168.10.222,G192.168.10.1" - set + persist the IP and
+                             * the gateway together. Both are required: an IP alone, or a
+                             * missing/invalid gateway, rejects the whole command and
+                             * nothing changes. */
+                            uint8_t  newip[4], newgw[4], n;
+                            uint16_t p;
+                            n = parse_ip(&rxbuf[idx+1], (uint8_t)(rlen - idx - 1), newip);
+                            if(n)
+                            {
+                                p = idx + 1 + n;   /* first char after the IP */
+                                if(!((p + 1) < (uint16_t)rlen && rxbuf[p]==',' && rxbuf[p+1]=='G' &&
+                                     parse_ip(&rxbuf[p+2], (uint8_t)(rlen - p - 2), newgw)))
+                                    n = 0;
+                            }
+                            if(n)
                             {
                                 netinfo.ip[0]=newip[0];
                                 netinfo.ip[1]=newip[1];
                                 netinfo.ip[2]=newip[2];
                                 netinfo.ip[3]=newip[3];
                                 save_ip_to_eeprom(newip);
+                                netinfo.gw[0]=newgw[0];
+                                netinfo.gw[1]=newgw[1];
+                                netinfo.gw[2]=newgw[2];
+                                netinfo.gw[3]=newgw[3];
+                                save_gw_to_eeprom(newgw);
                                 close(SOCK_TCPS);
                                 wizchip_setnetinfo(&netinfo);
                                 net_changed = 1;

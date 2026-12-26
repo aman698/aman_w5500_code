@@ -52,7 +52,6 @@
 <h2>1. Connecting</h2>
 <table>
   <tr><th style="width:40%">IP address</th><td><code>192.168.100.111</code></td></tr>
-  <tr><th>Gateway</th><td><code>192.168.100.1</code></td></tr>
   <tr><th>Port</th><td><code>5000</code></td></tr>
   <tr><th>MAC address</th><td><code>00:08:DC:11:22:33</code></td></tr>
 </table>
@@ -90,17 +89,15 @@
 <table>
   <tr><th style="width:24%">Command</th><th>What happens</th></tr>
   <tr><td class="cmdcol"><code>I192.168.100.222</code></td>
-      <td>IP becomes <code>192.168.100.222</code>. The connection closes: connect again to the new IP.</td></tr>
-  <tr><td class="cmdcol"><code>I192.168.1.50</code></td>
-      <td>IP becomes <code>192.168.1.50</code> and gateway <code>192.168.1.1</code>: the series changes.
-          Set the PC to the same series, for example <code>192.168.1.10</code>.</td></tr>
+      <td>The controller's IP address changes to <code>192.168.100.222</code>. The connection closes:
+          connect again to the new address. Write any address after <code>I</code>, in the same form.</td></tr>
   <tr><td class="cmdcol"><code>M:3A</code></td>
       <td>The MAC address changes to <code>00:08:DC:11:22:3A</code>. The connection closes: connect again.
           After <code>M:</code> write any 2 characters from <code>00</code> to <code>FF</code>
           (digits 0&ndash;9 and letters A&ndash;F).</td></tr>
 </table>
-<p>The gateway always follows the IP, ending in <code>.1</code>. The new IP, gateway and MAC address stay after
-   the power is switched off. To go back to the original ones, see section 6.</p>
+<p>The new IP address and MAC address stay after the power is switched off. To go back to the original ones,
+   see section 6.</p>
 </div>
 
 <div class="keep">

@@ -78,17 +78,6 @@ void save_ip_to_eeprom(uint8_t *ip)
     *EE_MAGIC_ADDR = EE_MAGIC; ee_wait_done();
 }
 
-/* The gateway always follows the IP's series: a.b.c.x -> a.b.c.1, so one
- * "I" command moves the card to a new network. It's derived from the IP,
- * not stored, so cards that already have an IP saved need nothing new. */
-void set_gw_from_ip(void)
-{
-    netinfo.gw[0] = netinfo.ip[0];
-    netinfo.gw[1] = netinfo.ip[1];
-    netinfo.gw[2] = netinfo.ip[2];
-    netinfo.gw[3] = 1;
-}
-
 void load_ip_from_eeprom(void)
 {
     if(*EE_MAGIC_ADDR == EE_MAGIC)
@@ -98,7 +87,6 @@ void load_ip_from_eeprom(void)
         netinfo.ip[2] = EE_IP_ADDR[2];
         netinfo.ip[3] = EE_IP_ADDR[3];
     }
-    set_gw_from_ip();
 }
 
 void apply_default_ip(void)
@@ -107,7 +95,6 @@ void apply_default_ip(void)
     netinfo.ip[1] = 168;
     netinfo.ip[2] = 100;
     netinfo.ip[3] = 111;
-    set_gw_from_ip();
 }
 
 void save_mac_to_eeprom(uint8_t last)
@@ -460,8 +447,7 @@ void main(void)
                     {
                         if(rxbuf[idx]=='I')
                         {
-                            /* "I192.168.100.222" - set + persist a new IP; the
-                             * gateway moves with it to the same series (.1) */
+                            /* "I192.168.100.222" - set + persist a new IP */
                             uint8_t newip[4];
                             if(parse_ip(&rxbuf[idx+1], (uint8_t)(rlen - idx - 1), newip))
                             {
@@ -469,7 +455,6 @@ void main(void)
                                 netinfo.ip[1]=newip[1];
                                 netinfo.ip[2]=newip[2];
                                 netinfo.ip[3]=newip[3];
-                                set_gw_from_ip();
                                 save_ip_to_eeprom(newip);
                                 close(SOCK_TCPS);
                                 wizchip_setnetinfo(&netinfo);
